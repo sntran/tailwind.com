@@ -312,10 +312,20 @@ index from the end, less one. The rules only set the custom properties
 ## Math functions
 
 Lightning CSS computes a math function with fixed values:
-`round(10.4px, 1px)` is `10px`. A value with `var()`, or with two units,
-is known only in the browser. Chrome 111, a target of Tailwind CSS, does
-not have these functions, so `native/tailwind/src/cli/css_math.rs`
-lowers them:
+`round(10.4px, 1px)` is `10px`. But it does that only in a value that it
+parses. It keeps the value of a custom property, and a value with
+`var()` or `env()`, as tokens, and computes nothing there. So in such a
+value, the step computes a call with fixed values itself, as Lightning
+CSS does: `--p: pow(1.2, 2)` is `--p: 1.44`, and
+`font: 600 calc(1rem * pow(1.2, 2))/1.2 var(--font)` is
+`font: 600 calc(1rem * 1.44)/1.2 var(--font)`. When it cannot (for
+example `sqrt(-4)`, or `pow()` of a dimension), it lowers the call as
+below. The program for a browser has no Lightning CSS, so there the step
+computes each call with fixed values.
+
+A value with `var()`, or with two units, is known only in the browser.
+Chrome 111, a target of Tailwind CSS, does not have these functions, so
+`native/tailwind/src/cli/css_math.rs` lowers them:
 
 | Function | Lowering | Exact |
 |---|---|---|
