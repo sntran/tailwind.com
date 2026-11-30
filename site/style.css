@@ -8,12 +8,8 @@
 /* FIFO Code: IBM Plex Mono with the colors of a syntax in the font
    (scripts/code-font/ of sntran/mkfifo.com), with no script. The FIFO
    /fonts of mkfifo.com gives it, with Access-Control-Allow-Origin: *.
-   The URLs are the URLs of assets/css/app.css of mkfifo.com, with one
-   more field, cors=1: v= is the start of the SHA-256 of the file, so a
-   changed font has a new URL. The cache of Cloudflare keeps the answer
-   for one year, and its key is only the URL. A copy that it made before
-   mkfifo.com sent the CORS header has no header, and a browser refuses
-   that font: cors=1 is a URL with no such copy.
+   The URLs are the URLs of assets/css/app.css of mkfifo.com: v= is the
+   start of the SHA-256 of the file, so a changed font has a new URL.
    The font has only the latin glyphs: the other characters come from the
    next font of --font-code. A browser with no color fonts shows the
    usual glyphs. Each language is a stylistic set: ss05 HTML, ss06 CSS. */
@@ -21,14 +17,14 @@
   font-family: "FIFO Code";
   font-weight: 400;
   font-display: swap;
-  src: url("https://mkfifo.com/fonts?file=fifo-code-latin-400-normal.woff2&v=97629ede&cors=1") format("woff2");
+  src: url("https://mkfifo.com/fonts?file=fifo-code-latin-400-normal.woff2&v=97629ede") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: "FIFO Code";
   font-weight: 600 700;
   font-display: swap;
-  src: url("https://mkfifo.com/fonts?file=fifo-code-latin-600-normal.woff2&v=5d9022ab&cors=1") format("woff2");
+  src: url("https://mkfifo.com/fonts?file=fifo-code-latin-600-normal.woff2&v=5d9022ab") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
