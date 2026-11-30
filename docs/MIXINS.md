@@ -92,9 +92,11 @@ by the name:
   CSS, with their variants. Tailwind CSS compiles it.
 - `@apply --button` (a dashed name): a CSS mixin. The optimizer lowers it.
 
-One `@apply` cannot have the two. But the body of a mixin can have the
-`@apply` of Tailwind CSS. So a mixin can use the utilities and the
-variants:
+One `@apply` cannot have the two. But the body of a mixin, and the block
+of the `@apply` of a mixin (`@apply --card { @apply flex; }`), can have
+the `@apply` of Tailwind CSS. Tailwind CSS compiles it in its place, as
+the official program does, before the optimizer lowers the mixin. So a
+mixin can use the utilities and the variants:
 
 ```css
 @mixin --button(--color: var(--color-sky-600), --text: white) {

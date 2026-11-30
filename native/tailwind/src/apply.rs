@@ -539,8 +539,20 @@ fn substitute_in(nodes: &mut Vec<AstNode>, state: &mut State) -> Result<bool> {
             AstNode::AtRule(child) if child.name == "@apply" => {
                 let mut new_origins = Vec::new();
                 match apply(child, state.design_system, state.shared.then_some(&mut new_origins))? {
-                    // A CSS mixin stays as it is, and the walk skips its body.
-                    None => index += 1,
+                    // A CSS mixin stays as it is. Its block (the CSS for
+                    // `@contents`) is a parent of an `@apply` too, as
+                    // upstream collects it: the walk substitutes an `@apply`
+                    // of utilities in it.
+                    None => {
+                        if substitute_in(&mut child.nodes, state)? {
+                            changed = true;
+                            if let Some(origin) = origin {
+                                let node = AstNode::AtRule(child.clone());
+                                state.design_system.replace_compiled_node(origin.flags, origin.rule, origin.child, node);
+                            }
+                        }
+                        index += 1;
+                    }
                     // The walk visits the new nodes.
                     Some(new_nodes) => {
                         nodes.splice(index..=index, new_nodes);
@@ -860,6 +872,16 @@ mod tests {
         assert_eq!(
             run(".a { @apply --mixin one; }").unwrap_err().message,
             "You cannot use `@apply` with both mixins and utilities. Please move `@apply --mixin` into a separate rule."
+        );
+    }
+
+    #[test]
+    fn an_apply_of_utilities_in_the_block_of_a_mixin_is_substituted() {
+        // As upstream: the block of `@apply --box` is a parent of the
+        // `@apply flex` in it.
+        assert_eq!(
+            run(".a { @apply --box { @apply flex; color: red; } }").unwrap().0,
+            ".a {\n  @apply --box {\n    display: flex;\n    color: red;\n  }\n}\n"
         );
     }
 

@@ -6,6 +6,17 @@ version of the package is in `mix.exs`, `package.json`,
 `src/tailwind.app.src` and `native/tailwind/Cargo.toml`. Each release
 also names its version of Tailwind CSS (see `UPSTREAM`).
 
+## Unreleased
+
+### Fixed
+
+- An `@apply` of utilities in the block of the `@apply` of a mixin
+  (`@apply --box { @apply flex; }`) is compiled, as in the official
+  program: the block gets `display: flex`. Before, the port did not look
+  in the block, and the `@apply` stayed. With `--optimize` or
+  `--minify`, the lowering of the mixin then put `@apply flex;` into the
+  rule, with the warning "Unknown at rule: @apply" (issue #44).
+
 ## 0.6.0 - 2026-11-19
 
 The second command of the official program, `canonicalize`, and the
