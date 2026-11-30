@@ -10,6 +10,16 @@ also names its version of Tailwind CSS (see `UPSTREAM`).
 
 ### Fixed
 
+- With `--optimize` or `--minify`, a math function with only fixed values
+  in a custom property, or in a value with `var()`, gets its value:
+  `--p: pow(1.2, 2)` is `--p: 1.44`, and `sqrt(4)` is `2`. Before, it
+  stayed, and a browser with no `pow()` and `sqrt()` (Chrome 111 to 119,
+  a target of Tailwind CSS) could not use the value. Lightning CSS keeps
+  such a value as tokens, and computes a fixed call only in a value that
+  it parses. A modular scale with `@function` (`pow(1.2, var(--n))` with
+  a number) had the fault. The program for a browser
+  (`tailwind-browser.wasm`) computes each call with fixed values, also in
+  a normal property (issue #42).
 - An `@apply` of utilities in the block of the `@apply` of a mixin
   (`@apply --box { @apply flex; }`) is compiled, as in the official
   program: the block gets `display: flex`. Before, the port did not look

@@ -4,8 +4,15 @@
 //! `pow()`, `sqrt()` and `hypot()`, the sign-related functions `abs()` and
 //! `sign()`, and `progress()`.
 //!
-//! Lightning CSS computes a call with fixed values (`round(10.4px, 1px)`).
-//! This step lowers the other calls, for example with `var()`:
+//! Lightning CSS computes a call with fixed values (`round(10.4px, 1px)`),
+//! but only in a value that it parses. It keeps the value of a custom
+//! property, and a value with `var()` or `env()`, as tokens, and computes
+//! nothing there. A program with no Lightning CSS (the feature `lower`
+//! with no `optimize`) computes nothing at all. There, this step computes
+//! a call with fixed values (`pow(1.2, 2)` is `1.44`), or lowers it as
+//! below when it cannot. In a value that Lightning CSS parses, the call
+//! stays for it. This step lowers the other calls, for example with
+//! `var()`:
 //!
 //! - `pow(A, n)`, with a whole number `n`: `A` times itself. `abs(A)`:
 //!   `max(A, -1 * (A))`. `sign(A)`: `sin(atan2(A, A * 0))`, which is 1, -1
@@ -63,6 +70,9 @@ const EPSILON: &str = "0.000001";
 /// The state of the lowering of one stylesheet.
 pub struct MathLowering {
     kinds: Kinds,
+    /// True while the value of the declaration stays as tokens: Lightning
+    /// CSS does not compute a call with fixed values in it.
+    tokens: bool,
     /// The number of the last helper property.
     next: usize,
     /// The `@property` rules of the helper properties.
@@ -80,7 +90,7 @@ struct Lowered {
 
 impl MathLowering {
     pub fn new(kinds: Kinds) -> Self {
-        MathLowering { kinds, next: 0, properties: Vec::new() }
+        MathLowering { kinds, tokens: false, next: 0, properties: Vec::new() }
     }
 
     /// Lower the functions in the declarations of the style rules.
@@ -97,6 +107,7 @@ impl MathLowering {
                     if in_style && !in_keyframes && declaration.value.as_deref().is_some_and(|value| nesting_depth(value) <= MAX_VALUE_DEPTH) =>
                 {
                     if let Some(value) = declaration.value.clone() {
+                        self.tokens = keeps_tokens(&declaration.property, &value);
                         if let Some(lowered) = self.lower_value(&value) {
                             let loc = declaration.loc.clone();
                             for (name, helper) in &lowered.helpers {
@@ -198,8 +209,16 @@ impl MathLowering {
         if list.iter().any(|arg| arg.is_empty()) {
             return None;
         }
+        // A call with fixed values that Lightning CSS does not compute:
+        // its value, else the lowering below.
+        if self.tokens && self.lowers(name) {
+            if let Some(value) = fixed_value(name, &list) {
+                return Some(value);
+            }
+        }
+        let fixed = |args: &[&str]| !self.tokens && is_fixed(args);
         match (name, list.as_slice()) {
-            ("pow", [base, exponent]) if self.kinds.pow && !is_fixed(&list) => {
+            ("pow", [base, exponent]) if self.kinds.pow && !fixed(&list) => {
                 // A whole number or a half, from -8 to 8: `A` times itself,
                 // and `sqrt(A)` for the half.
                 let exponent: f64 = exponent.parse().ok().filter(|e: &f64| e.abs() <= 8.0 && (e * 2.0).fract() == 0.0)?;
@@ -216,11 +235,11 @@ impl MathLowering {
                     _ => format!("calc(1 / ({product}))"),
                 })
             }
-            ("sqrt", [a]) if self.kinds.pow && !is_fixed(&list) => {
+            ("sqrt", [a]) if self.kinds.pow && !fixed(&list) => {
                 add(natives, "order: sqrt(1)");
                 Some(sqrt(a))
             }
-            ("hypot", [first, rest @ ..]) if self.kinds.pow && !is_fixed(&list) => {
+            ("hypot", [first, rest @ ..]) if self.kinds.pow && !fixed(&list) => {
                 add(natives, "order: hypot(1)");
                 let mut out = abs(first);
                 for next in rest {
@@ -237,7 +256,9 @@ impl MathLowering {
                 };
                 let [a, b, c] = values else { return None };
                 if is_fixed(values) {
-                    return fixed_progress(values, clamped);
+                    if let Some(value) = fixed_progress(values, clamped) {
+                        return Some(value);
+                    }
                 }
                 // `no-clamp` is newer than `progress()` (Chromium 153 does not
                 // have it): the test has it too.
@@ -252,15 +273,15 @@ impl MathLowering {
                 };
                 Some(if clamped { format!("clamp(0, {q}, 1)") } else { format!("calc({q})") })
             }
-            ("abs", [a]) if self.kinds.sign && !is_fixed(&list) => {
+            ("abs", [a]) if self.kinds.sign && !fixed(&list) => {
                 add(natives, "order: abs(1)");
                 Some(format!("max({a}, -1 * ({a}))"))
             }
-            ("sign", [a]) if self.kinds.sign && !is_fixed(&list) => {
+            ("sign", [a]) if self.kinds.sign && !fixed(&list) => {
                 add(natives, "order: sign(1)");
                 Some(format!("sin(atan2({a}, calc(({a}) * 0)))"))
             }
-            ("mod" | "rem", [a, b]) if self.kinds.stepped && !is_fixed(&list) => {
+            ("mod" | "rem", [a, b]) if self.kinds.stepped && !fixed(&list) => {
                 let q = quotient(a, b);
                 if name == "mod" {
                     add(natives, "order: mod(1, 1)");
@@ -283,7 +304,7 @@ impl MathLowering {
                     [a, b] => (*a, *b),
                     _ => return None,
                 };
-                if is_fixed(values) {
+                if fixed(values) {
                     return None;
                 }
                 add(natives, "order: round(1, 1)");
@@ -302,6 +323,16 @@ impl MathLowering {
                 })
             }
             _ => None,
+        }
+    }
+
+    /// True when this lowering has the kind of the function `name`.
+    fn lowers(&self, name: &str) -> bool {
+        match name {
+            "pow" | "sqrt" | "hypot" => self.kinds.pow,
+            "abs" | "sign" => self.kinds.sign,
+            "round" | "mod" | "rem" => self.kinds.stepped,
+            _ => false,
         }
     }
 
@@ -354,6 +385,87 @@ fn abs(a: &str) -> String {
 /// `(1 - x) / (1 + x)`.
 fn sqrt(x: &str) -> String {
     format!("tan(acos((1 - ({x})) / (1 + ({x}))) / 2)")
+}
+
+/// True when Lightning CSS keeps the value of the declaration as tokens,
+/// and so computes no call with fixed values in it: the value of a custom
+/// property, and a value with `var()` or `env()`. A program with no
+/// Lightning CSS computes nothing.
+fn keeps_tokens(property: &str, value: &str) -> bool {
+    if !cfg!(feature = "optimize") || property.starts_with("--") {
+        return true;
+    }
+    let value = value.to_ascii_lowercase();
+    value.contains("var(") || value.contains("env(")
+}
+
+/// The value of a call with fixed values, as Lightning CSS computes it in
+/// a value that it parses. `None`: the arguments are not numbers with one
+/// unit, or the result is not a finite number. `pow()` and `sqrt()` take
+/// numbers with no unit.
+fn fixed_value(name: &str, args: &[&str]) -> Option<String> {
+    let with_unit = |value: f64, unit: &str| value.is_finite().then(|| format!("{}{unit}", format_number(value)));
+    match (name, args) {
+        ("pow", [a, b]) => match (number_and_unit(a)?, number_and_unit(b)?) {
+            ((a, ""), (b, "")) => with_unit(a.powf(b), ""),
+            _ => None,
+        },
+        ("sqrt", [a]) => match number_and_unit(a)? {
+            (a, "") if a >= 0.0 => with_unit(a.sqrt(), ""),
+            _ => None,
+        },
+        ("hypot", _) if is_fixed(args) => {
+            let (_, unit) = number_and_unit(args[0])?;
+            let sum: f64 = args.iter().map(|arg| number_and_unit(arg).map_or(0.0, |(n, _)| n * n)).sum();
+            with_unit(sum.sqrt(), unit)
+        }
+        ("abs", [a]) => {
+            let (a, unit) = number_and_unit(a)?;
+            with_unit(a.abs(), unit)
+        }
+        ("sign", [a]) => {
+            let (a, _) = number_and_unit(a)?;
+            with_unit(if a == 0.0 { 0.0 } else { a.signum() }, "")
+        }
+        ("mod" | "rem", [a, b]) if is_fixed(args) => {
+            let ((a, unit), (b, _)) = (number_and_unit(a)?, number_and_unit(b)?);
+            if b == 0.0 {
+                return None;
+            }
+            // mod() has the sign of B, rem() the sign of A.
+            let q = if name == "mod" { (a / b).floor() } else { (a / b).trunc() };
+            with_unit(a - b * q, unit)
+        }
+        ("round", _) => {
+            let strategies = ["nearest", "up", "down", "to-zero"];
+            let (strategy, values) = match args.first().map(|first| first.to_ascii_lowercase()) {
+                Some(first) if strategies.contains(&first.as_str()) => (first, &args[1..]),
+                _ => ("nearest".to_string(), args),
+            };
+            let (a, b) = match values {
+                [a] => (*a, "1"),
+                [a, b] => (*a, *b),
+                _ => return None,
+            };
+            if !is_fixed(&[a, b]) && !(b == "1" && number_and_unit(a).is_some_and(|(_, unit)| unit.is_empty())) {
+                return None;
+            }
+            let ((a, unit), (b, _)) = (number_and_unit(a)?, number_and_unit(b)?);
+            if b == 0.0 {
+                return None;
+            }
+            let q = a / b;
+            // round() rounds a half up, to positive infinity.
+            let q = match strategy.as_str() {
+                "up" => q.ceil(),
+                "down" => q.floor(),
+                "to-zero" => q.trunc(),
+                _ => (q + 0.5).floor(),
+            };
+            with_unit(q * b, unit)
+        }
+        _ => None,
+    }
 }
 
 /// `progress()` of three numbers with the same unit, as a number.
@@ -448,6 +560,56 @@ mod tests {
         assert_eq!(value("abs(-2px)").0, "abs(-2px)");
         // Not a fixed value: two units.
         assert_ne!(value("round(1.5em, 1px)").0, "round(1.5em, 1px)");
+    }
+
+    fn tokens(text: &str) -> String {
+        let mut lowering = MathLowering::new(all());
+        lowering.tokens = true;
+        lowering.lower_value(text).map_or(text.to_string(), |lowered| lowered.text)
+    }
+
+    #[test]
+    fn fixed_values_in_tokens_get_their_value() {
+        assert_eq!(tokens("pow(1.2, 2)"), "1.44");
+        assert_eq!(tokens("calc(0.9375rem * pow(1.2, -1))"), "calc(0.9375rem * 0.833333)");
+        assert_eq!(tokens("sqrt(4)"), "2");
+        assert_eq!(tokens("hypot(3px, 4px)"), "5px");
+        assert_eq!(tokens("abs(-2.5rem)"), "2.5rem");
+        assert_eq!(tokens("sign(-3px)"), "-1");
+        assert_eq!(tokens("mod(-7, 3)"), "2");
+        assert_eq!(tokens("rem(-7, 3)"), "-1");
+        assert_eq!(tokens("round(10.5px, 1px)"), "11px");
+        assert_eq!(tokens("round(down, 10.6px, 1px)"), "10px");
+        assert_eq!(tokens("round(to-zero, -10.6, 1)"), "-10");
+        assert_eq!(tokens("round(2.5)"), "3");
+        // No value: the lowering of a call with var().
+        assert_eq!(tokens("sqrt(-4)"), "tan(acos((1 - (-4)) / (1 + (-4))) / 2)");
+        assert_eq!(tokens("pow(2px, 2)"), "calc((2px) * (2px))");
+        // Not fixed: two units.
+        assert_eq!(tokens("hypot(3px, 4em)"), value("hypot(3px, 4em)").0);
+    }
+
+    #[test]
+    fn a_custom_property_or_a_value_with_var_keeps_its_tokens() {
+        assert!(keeps_tokens("--p", "pow(1.2, 2)"));
+        assert!(keeps_tokens("font", "600 calc(1rem * pow(1.2, 2))/1.2 var(--font)"));
+        assert!(keeps_tokens("padding", "ENV(safe-area-inset-top)"));
+        assert_eq!(keeps_tokens("width", "calc(1px * pow(1.2, -2))"), !cfg!(feature = "optimize"));
+    }
+
+    #[test]
+    fn the_declarations_of_the_issue() {
+        let css = ":root { --p: pow(1.2, 2); --q: pow(var(--r), -2); --s: sqrt(4); }\n.y { width: calc(1px * pow(1.2, -2)); }\n.g { font: 600 calc(1rem * pow(1.2, 2))/1.2 var(--font); }";
+        let mut ast = crate::css_parser::parse(css).unwrap();
+        MathLowering::new(all()).lower(&mut ast, false, false);
+        let out = crate::to_css::to_css(&ast);
+        assert!(out.contains("--p: 1.44;"), "{out}");
+        assert!(out.contains("--q: calc(1 / ((var(--r)) * (var(--r))));"), "{out}");
+        assert!(out.contains("--s: 2;"), "{out}");
+        assert!(out.contains("font: 600 calc(1rem * 1.44)/1.2 var(--font);"), "{out}");
+        // Lightning CSS computes the value of a property that it parses.
+        let width = if cfg!(feature = "optimize") { "width: calc(1px * pow(1.2, -2));" } else { "width: calc(1px * 0.694444);" };
+        assert!(out.contains(width), "{out}");
     }
 
     #[test]
