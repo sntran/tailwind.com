@@ -65,10 +65,21 @@ try {
   // A preview frame can ask for files that the markup or the CSS of a case
   // names (url(x.png)): such a failed load is not a fault of the page.
   const own = new Set(fs.readdirSync(opts.site).map((name) => `${base}${name}`).concat(base))
+  // The font of the code fields comes from mkfifo.com (docs/SITE.md). The
+  // bot protection of Cloudflare can answer a runner of CI with a
+  // challenge, which a font cannot pass: the fields then use --font-mono,
+  // with no colors. That is not a fault of the page: the test tells it.
+  const font = 'https://mkfifo.com/fonts'
+  let fontRefused = false
   page.on('console', (m) => {
     if (m.type() !== 'error' || m.text().includes("'about:srcdoc'")) return
     const url = m.location().url
     if (/^Failed to load resource|^Access to image/.test(m.text()) && !own.has(url)) return
+    if (m.text().includes(font) || url.startsWith(font)) {
+      if (!fontRefused) log(`mkfifo.com did not give the font of the code fields: ${m.text()}`)
+      fontRefused = true
+      return
+    }
     problems.push(`console: ${m.text()} (${url})`)
   })
   page.on('pageerror', (e) => problems.push(`page: ${e}`))

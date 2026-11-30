@@ -81,6 +81,12 @@ shows the colors while you type.
   `--font-mono`. A rule sees one line only, so a comment on more lines
   shows as text after its first line. When the font does not load, the
   fields use `--font-mono` with no colors.
+- The bot protection of Cloudflare on mkfifo.com can answer a request
+  from a data center with a challenge (`403`, `cf-mitigated: challenge`),
+  and a font cannot pass it. The runners of GitHub get it. So
+  `tests/site/page.mjs` does not fail when the font does not load: it
+  writes a line about it, and each other error of the console is still a
+  failure.
 
 ## How a build runs
 
