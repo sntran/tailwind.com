@@ -39,7 +39,7 @@ on GitHub.
 | File | What |
 |---|---|
 | `site/index.html`, `site/app.mjs` | The page: the controls, the output, the preview, the list of the changes. |
-| `site/style.css` | The CSS of the page. `site/build.mjs` builds it with `tailwind.wasm`. |
+| `site/style.css` | The CSS of the page. `site/build.mjs` builds it with `tailwind.wasm`. The fields of the markup, of the input CSS and of the output use FIFO Code (below). |
 | `site/worker.mjs` | A Web Worker that runs `tailwind.wasm`, so that a build does not stop the page. |
 | `js/wasi.mjs` | The WASI host (preview 1) with a file system in memory. It has the 22 functions that `tailwind.wasm` imports, and no dependency. It runs in a browser and in Node.js. The npm package uses it in the browser too (`js/browser.mjs`). |
 | `site/diff.mjs` | The difference of two texts, line by line (the algorithm of Myers). |
@@ -56,6 +56,31 @@ The site has these files:
 | `packages.bin` | 0.95 MB | The packages of the 48 versions: 4.3.5 in full, and each older version as a patch, as in the ZIP directory of `tailwind.com`. |
 | `data.json` | 0.16 MB | The versions, the examples, the 196 switches, the recorded cases and the programs. |
 | The page | 0.06 MB | `index.html`, the modules and `style.css`. |
+
+## The colors of the code
+
+The fields of the markup, of the input CSS and of the output show the
+colors of a syntax with a font: FIFO Code of
+[mkfifo.com](https://mkfifo.com), IBM Plex Mono with the colors in the
+font itself (COLR, and OpenType rules that work as a small state
+machine). The page needs no highlighter and no script: a `<textarea>`
+shows the colors while you type.
+
+- The FIFO `/fonts` of mkfifo.com gives the font, with
+  `Access-Control-Allow-Origin: *`. `site/style.css` has the URLs of
+  `assets/css/app.css` of mkfifo.com. `v=` is the start of the SHA-256
+  of the file: after a change of the font there, copy the new URLs.
+- Each language is a stylistic set: `ss05` for HTML (the markup) and
+  `ss06` for CSS (the input and the output), with the class
+  `font-code` and an arbitrary property
+  (`[font-feature-settings:'ss05']`). A rule in a layer would lose to a
+  utility of the same element.
+- The dark mode uses the dark palette of the font
+  (`dark:[font-palette:dark]`).
+- The font has only the latin glyphs: the other characters come from
+  `--font-mono`. A rule sees one line only, so a comment on more lines
+  shows as text after its first line. When the font does not load, the
+  fields use `--font-mono` with no colors.
 
 ## How a build runs
 
