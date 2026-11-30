@@ -6,6 +6,21 @@ version of the package is in `mix.exs`, `package.json`,
 `src/tailwind.app.src` and `native/tailwind/Cargo.toml`. Each release
 also names its version of Tailwind CSS (see `UPSTREAM`).
 
+## Unreleased
+
+### Fixed
+
+- With `--optimize` or `--minify`, a math function with only fixed values
+  in a custom property, or in a value with `var()`, gets its value:
+  `--p: pow(1.2, 2)` is `--p: 1.44`, and `sqrt(4)` is `2`. Before, it
+  stayed, and a browser with no `pow()` and `sqrt()` (Chrome 111 to 119,
+  a target of Tailwind CSS) could not use the value. Lightning CSS keeps
+  such a value as tokens, and computes a fixed call only in a value that
+  it parses. A modular scale with `@function` (`pow(1.2, var(--n))` with
+  a number) had the fault. The program for a browser
+  (`tailwind-browser.wasm`) computes each call with fixed values, also in
+  a normal property (issue #42).
+
 ## 0.6.0 - 2026-11-19
 
 The second command of the official program, `canonicalize`, and the
