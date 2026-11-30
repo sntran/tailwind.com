@@ -68,8 +68,13 @@ shows the colors while you type.
 
 - The FIFO `/fonts` of mkfifo.com gives the font, with
   `Access-Control-Allow-Origin: *`. `site/style.css` has the URLs of
-  `assets/css/app.css` of mkfifo.com. `v=` is the start of the SHA-256
-  of the file: after a change of the font there, copy the new URLs.
+  `assets/css/app.css` of mkfifo.com, with one more field, `cors=1`.
+  `v=` is the start of the SHA-256 of the file: after a change of the
+  font there, copy the new URLs. The cache of Cloudflare keeps the answer
+  for one year, and its key is only the URL. Some data centers kept the
+  answer from before mkfifo.com sent the CORS header, and a browser
+  refused the font there (the test of the page in CI found it). `cors=1`
+  gives a URL with no such copy.
 - Each language is a stylistic set: `ss05` for HTML (the markup) and
   `ss06` for CSS (the input and the output), with the class
   `font-code` and an arbitrary property
