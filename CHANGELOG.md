@@ -6,7 +6,13 @@ version of the package is in `mix.exs`, `package.json`,
 `src/tailwind.app.src` and `native/tailwind/Cargo.toml`. Each release
 also names its version of Tailwind CSS (see `UPSTREAM`).
 
-## Unreleased
+## 0.6.1 - 2026-12-01
+
+Two fixes of the optimizer, and a release job that can run again after a
+publication failed. With `--optimize` or `--minify`, a math function with
+fixed values in a custom property or a value with `var()` gets its value
+(`pow(1.2, 2)` is `1.44`), and an `@apply` of utilities in the block of
+the `@apply` of a mixin is compiled, as in the official program.
 
 ### Changed
 
