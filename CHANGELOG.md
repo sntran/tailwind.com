@@ -6,6 +6,19 @@ version of the package is in `mix.exs`, `package.json`,
 `src/tailwind.app.src` and `native/tailwind/Cargo.toml`. Each release
 also names its version of Tailwind CSS (see `UPSTREAM`).
 
+## Unreleased
+
+### Fixed
+
+- Under Rosetta 2 (an x86_64 Linux container on Apple silicon), a build
+  with a large plugin, such as daisyUI, stopped the process at random
+  with SIGSEGV: in the NIF, also the Erlang VM. On x86_64, QuickJS keeps
+  a pointer in 47 bits. Under Rosetta, `realloc()` of a large block can
+  move it above 2^47, and QuickJS lost bit 47 of the pointer. Now
+  QuickJS has its own memory functions (`native/tailwind/c_src/js.c`):
+  a new size is a new block and a copy, never a `realloc()`, and a block
+  with a byte above 2^47 is refused ("out of memory", not a crash).
+
 ## 0.6.1 - 2026-12-01
 
 Two fixes of the optimizer, and a release job that can run again after a

@@ -641,6 +641,33 @@ mod tests {
         assert!(js.memory_used() > 0);
     }
 
+    /// A string that grows to more than 1 MB: each growth makes a new
+    /// block of memory (`memory_realloc` of c_src/js.c). Under Rosetta 2,
+    /// `realloc()` gave a block above 2^47, and the copy of the string by
+    /// `JSON.parse` stopped the process.
+    #[test]
+    fn a_large_string_keeps_its_text_through_json() {
+        let js = no_host();
+        let result = js.eval(
+            "const text = '/*! \\u{1F33C} daisyUI \"\\u00e9\" */\\n'.repeat(100000);\n\
+             const back = JSON.parse(JSON.stringify({ format: 'unknown', source: text })).source;\n\
+             `${back === text} ${back.length}`",
+            "test.js",
+        );
+        assert_eq!(result.unwrap().as_deref(), Some(format!("true {}", 22 * 100_000).as_str()));
+    }
+
+    /// The count of the memory has the size of each block.
+    #[test]
+    fn counts_the_memory_of_a_large_string() {
+        let js = no_host();
+        let before = js.memory_used();
+        js.eval("globalThis.keep = JSON.parse(JSON.stringify('\\u2713'.repeat(1 << 20)))", "test.js").unwrap();
+        // 1 MiB of UTF-16 characters: 2 MiB.
+        assert!(js.memory_used() >= before + (2 << 20), "{before} {}", js.memory_used());
+        assert_eq!(js.eval("String(keep.length)", "test.js").unwrap().as_deref(), Some("1048576"));
+    }
+
     #[test]
     fn stops_at_the_stack_limit() {
         let js = Engine::new(Limits { memory: 0, stack: 256 * 1024 }, Box::new(|_, _| Ok(None))).unwrap();
