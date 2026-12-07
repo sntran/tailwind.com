@@ -6,7 +6,11 @@ version of the package is in `mix.exs`, `package.json`,
 `src/tailwind.app.src` and `native/tailwind/Cargo.toml`. Each release
 also names its version of Tailwind CSS (see `UPSTREAM`).
 
-## Unreleased
+## 0.6.2 - 2026-12-07
+
+One fix: a build with a large plugin, such as daisyUI, under Rosetta 2
+on Apple silicon (an x86_64 Linux container) no longer stops the process
+or the Erlang VM of the NIF.
 
 ### Fixed
 
