@@ -16,6 +16,7 @@
  */
 #include "js.h"
 
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -441,6 +442,107 @@ static JSModuleDef *module_loader(JSContext *ctx, const char *name, void *opaque
     return module;
 }
 
+/*
+ * The memory of QuickJS.
+ *
+ * On x86_64, a JSValue keeps a pointer in 47 bits (JS_NAN_BOX_TAG_SHIFT
+ * of quickjs.h), and QuickJS keeps pointers into each block. Linux on
+ * x86_64 gives malloc() no address at or above 2^47. Linux under Rosetta 2
+ * (an x86_64 container on Apple silicon) can: its kernel is an arm64
+ * kernel with 48-bit addresses. There, mremap(MREMAP_MAYMOVE) that moves
+ * a block gives an address above 2^47, and realloc() of the C library
+ * calls mremap for a large block. Then a JSValue loses bit 47 of its
+ * pointer, and the next write to the object stops the process.
+ *
+ * Thus these functions:
+ *   - never call realloc(): a new size is a new block, a copy and a free;
+ *   - refuse a block that has a byte at or above 2^47: QuickJS then
+ *     throws "out of memory", and the process does not stop.
+ * Each block has a header of 16 bytes with its size, so the count of the
+ * memory needs no malloc_usable_size(). The data after the header keeps
+ * the alignment of malloc().
+ */
+typedef struct {
+    _Alignas(16) size_t size;
+} TwBlock;
+
+_Static_assert(sizeof(TwBlock) == 16, "the header of a block has 16 bytes");
+
+static int block_fits(const void *block, size_t total) {
+#if defined(JS_NAN_BOXING) && JS_NAN_BOX_TAG_SHIFT == 47
+    uintptr_t start = (uintptr_t)block;
+    return start + total >= start && start + total <= ((uintptr_t)1 << 47);
+#else
+    (void)block;
+    (void)total;
+    return 1;
+#endif
+}
+
+/* A block for size bytes and its header, or NULL. */
+static TwBlock *block_new(size_t size) {
+    TwBlock *block;
+
+    if (size > SIZE_MAX - sizeof(TwBlock)) return NULL;
+    block = malloc(sizeof(TwBlock) + size);
+    if (block && !block_fits(block, sizeof(TwBlock) + size)) {
+        free(block);
+        return NULL;
+    }
+    if (block) block->size = size;
+    return block;
+}
+
+static void *memory_malloc(JSMallocState *s, size_t size) {
+    TwBlock *block;
+
+    if (size > s->malloc_limit || s->malloc_size > s->malloc_limit - size) return NULL;
+    if (!(block = block_new(size))) return NULL;
+    s->malloc_count++;
+    s->malloc_size += size + sizeof(TwBlock);
+    return block + 1;
+}
+
+static void memory_free(JSMallocState *s, void *ptr) {
+    TwBlock *block;
+
+    if (!ptr) return;
+    block = (TwBlock *)ptr - 1;
+    s->malloc_count--;
+    s->malloc_size -= block->size + sizeof(TwBlock);
+    free(block);
+}
+
+static void *memory_realloc(JSMallocState *s, void *ptr, size_t size) {
+    TwBlock *old, *block;
+
+    if (!ptr) return size ? memory_malloc(s, size) : NULL;
+    if (!size) {
+        memory_free(s, ptr);
+        return NULL;
+    }
+    old = (TwBlock *)ptr - 1;
+    if (size > old->size &&
+        (size - old->size > s->malloc_limit || s->malloc_size > s->malloc_limit - (size - old->size)))
+        return NULL;
+    if (!(block = block_new(size))) return NULL;
+    memcpy(block + 1, ptr, size < old->size ? size : old->size);
+    s->malloc_size = s->malloc_size - old->size + size;
+    free(old);
+    return block + 1;
+}
+
+static size_t memory_usable_size(const void *ptr) {
+    return ptr ? ((const TwBlock *)ptr - 1)->size : 0;
+}
+
+static const JSMallocFunctions memory_functions = {
+    memory_malloc,
+    memory_free,
+    memory_realloc,
+    memory_usable_size,
+};
+
 TwJs *tw_js_new(size_t memory_limit, size_t stack_limit, TwJsHost host, TwJsRelease release, void *user) {
     TwJs *js = calloc(1, sizeof(*js));
     JSValue global;
@@ -449,7 +551,7 @@ TwJs *tw_js_new(size_t memory_limit, size_t stack_limit, TwJsHost host, TwJsRele
     js->host = host;
     js->release = release;
     js->user = user;
-    js->rt = JS_NewRuntime();
+    js->rt = JS_NewRuntime2(&memory_functions, NULL);
     if (!js->rt) {
         free(js);
         return NULL;

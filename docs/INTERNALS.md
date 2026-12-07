@@ -197,6 +197,21 @@ does. The bytecode has the source and the debug information: a function
 from the cache has the same `toString` and the same stack as a function
 from the text.
 
+QuickJS gets its memory from the memory functions of `js.c`
+(`JS_NewRuntime2`), not from its own. On x86_64, a value of QuickJS
+keeps a pointer in 47 bits (`JS_NAN_BOX_TAG_SHIFT` of `quickjs.h`), and
+QuickJS keeps pointers into each block. Linux under Rosetta 2 (an x86_64
+container on Apple silicon) has 48-bit user addresses:
+`mremap(MREMAP_MAYMOVE)`, which `realloc()` of the C library calls for a
+large block, can move the block above 2^47. Then the pointer loses bit
+47, and the next write stops the process. So the functions never call
+`realloc()` (a new size is a new block, a copy and a `free()`), and they
+refuse a block with a byte at or above 2^47: QuickJS throws "out of
+memory", and the process continues. Each block has a header of 16 bytes
+with its size, for the count of the memory. The NIF can use only the
+functions of the C library that `beam.com` gives (`docs/NIF.md`), so the
+functions use only `malloc()`, `memcpy()` and `free()`.
+
 An exception comes back as its message, its name and
 its stack. Each side frees its own text: text from C is from `malloc`
 and Rust gives it back with `tw_js_free_text`, and C gives the text of a
