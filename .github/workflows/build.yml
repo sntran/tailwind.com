@@ -26,7 +26,7 @@ concurrency:
 
 env:
   # The cosmocc of sntran/cosmopolitan (scripts/cosmo.sh has its SHA-256).
-  COSMOCC_VERSION: "4.0.2-patched.1"
+  COSMOCC_VERSION: "4.0.2-patched.8"
   # The C compiler for the JavaScript engine of the WASI program.
   WASI_SDK_VERSION: "27"
   WASI_SDK_SHA256: b7d4d944c88503e4f21d84af07ac293e3440b1b6210bfd7fe78e0afd92c23bc2
