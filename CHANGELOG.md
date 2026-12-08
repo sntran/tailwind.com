@@ -6,11 +6,11 @@ version of the package is in `mix.exs`, `package.json`,
 `src/tailwind.app.src` and `native/tailwind/Cargo.toml`. Each release
 also names its version of Tailwind CSS (see `UPSTREAM`).
 
-## 0.6.2 - 2026-12-07
+## 0.6.2 - 2026-12-08
 
-One fix: a build with a large plugin, such as daisyUI, under Rosetta 2
-on Apple silicon (an x86_64 Linux container) no longer stops the process
-or the Erlang VM of the NIF.
+Two fixes for Rosetta 2 on Apple silicon (an x86_64 Linux container): a
+build with a large plugin, such as daisyUI, no longer stops the process
+or the Erlang VM of the NIF, and the program no longer stops at its exit.
 
 ### Fixed
 
@@ -22,6 +22,13 @@ or the Erlang VM of the NIF.
   QuickJS has its own memory functions (`native/tailwind/c_src/js.c`):
   a new size is a new block and a copy, never a `realloc()`, and a block
   with a byte above 2^47 is refused ("out of memory", not a crash).
+- Under Rosetta 2, the program stopped with SIGSEGV at its exit after
+  each build, also with no plugin. The libc unmapped the stack of the
+  run thread at a wrong address, over the program image. The program and
+  the NIF now build with cosmocc 4.0.2-patched.8 of sntran/cosmopolitan
+  (C45 of its `PATCHES.md`): the stack of a thread does not take the
+  memory of another map, and the estimate of the main stack starts above
+  the vdso.
 
 ## 0.6.1 - 2026-12-01
 

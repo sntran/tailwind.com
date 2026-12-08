@@ -14,8 +14,8 @@
 # Windows on ARM64 (native/tailwind/c_src/main.c). They also give a
 # loader for macOS arm64 that checks its fixed addresses (C51 and C57 in
 # docs/UPSTREAM.md of BEAM.com).
-COSMOCC_VERSION=${COSMOCC_VERSION:-4.0.2-patched.1}
-COSMOCC_SHA256=${COSMOCC_SHA256:-9393ba3beba565c6007edadfd29cfaa16f31e80ad9f1d65b7cbb6ad0740b6bec}
+COSMOCC_VERSION=${COSMOCC_VERSION:-4.0.2-patched.8}
+COSMOCC_SHA256=${COSMOCC_SHA256:-2936dee91f98305f48d2e0ef64737e17ca9e928b94baacab730c87ffabd7866c}
 COSMOCC_URL=${COSMOCC_URL:-https://github.com/sntran/cosmopolitan/releases/download/$COSMOCC_VERSION/cosmocc-$COSMOCC_VERSION.zip}
 
 # The calls of the Rust library that native/tailwind/c_src/cosmo_rust.c

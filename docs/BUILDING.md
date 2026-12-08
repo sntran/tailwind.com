@@ -49,7 +49,7 @@ You need, on Linux x86_64:
 - Rust (stable), with the target `x86_64-unknown-linux-musl`;
 - a nightly Rust with `rust-src` (default `nightly-2026-11-01`), for the
   aarch64 half of the file;
-- `curl` and `unzip`, for the download of `cosmocc` 4.0.2-patched.1 of
+- `curl` and `unzip`, for the download of `cosmocc` 4.0.2-patched.8 of
   [sntran/cosmopolitan](https://github.com/sntran/cosmopolitan) (the
   script checks its SHA-256);
 - `zip` and `tar`, for the loader of Windows on ARM64 and the packages
