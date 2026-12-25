@@ -296,17 +296,18 @@ jobs:
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/beam.com" https://github.com/sntran/BEAM.com/releases/download/edge/beam.com
           chmod +x "$RUNNER_TEMP/beam.com"
           sh "$RUNNER_TEMP/beam.com" --version
-      # The objects need a beam.com with Cosmopolitan 5.1.0. An older x86_64
-      # beam.com has no __get_tls_rax() and refuses the object. This result
-      # is a warning, because the release "edge" of BEAM.com gets 5.1.0
-      # after the release of these objects. Remove the warning then.
+      # The objects need a beam.com with Cosmopolitan 5.1.0. An older
+      # beam.com has no __get_tls_rax() (x86_64) or __get_tls_x0() (aarch64)
+      # and refuses the object. This result is a warning, because the
+      # release "edge" of BEAM.com gets 5.1.0 after the release of these
+      # objects. Remove the warning then.
       - name: The object in beam.com
         run: |
           log=$RUNNER_TEMP/nif_object.log
           status=0
           BEAM_COM_NIF_DEBUG=1 sh "$RUNNER_TEMP/beam.com" tests/nif_object.erl -- build/nif/libtailwind_nif > "$log" 2>&1 || status=$?
           cat "$log"
-          if [ "$status" != 0 ] && grep -q 'the program has no symbol __get_tls_rax' "$log"; then
+          if [ "$status" != 0 ] && grep -qE 'the program has no symbol __get_tls_(rax|x[0-9]+)' "$log"; then
               echo "::warning::The beam.com of the release edge is older than Cosmopolitan 5.1.0, so it does not load the object"
               status=0
           fi
