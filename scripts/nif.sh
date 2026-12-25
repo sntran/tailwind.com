@@ -52,8 +52,8 @@ log() { echo "nif.sh: $*" >&2; }
 # object O) that a PC-relative relocation reaches, other than a call. A
 # call goes through a stub of the loader of BEAM.com.
 near_refs() {
-    sh "$C/bin/aarch64-unknown-cosmo-nm" -u "$1" | awk '{print $2}' > "$1.undefined"
-    sh "$C/bin/aarch64-unknown-cosmo-readelf" -rW "$1" | awk '
+    sh "$C/bin/aarch64-linux-cosmo-nm" -u "$1" | awk '{print $2}' > "$1.undefined"
+    sh "$C/bin/aarch64-linux-cosmo-readelf" -rW "$1" | awk '
         NR == FNR { undefined[$1] = 1; next }
         $3 ~ /^R_AARCH64_(ADR_PREL_PG_HI21|ADR_PREL_PG_HI21_NC|ADR_PREL_LO21|LD_PREL_LO19|CONDBR19|TSTBR14|PREL32|PREL16)$/ {
             name = $5; sub(/@.*/, "", name)
@@ -91,9 +91,9 @@ for cpu in x86_64 aarch64; do
     # shellcheck disable=SC2086
     RUST_LINK_SCRIPT=$root/native/nif/sections.ld \
         sh "$root/scripts/rust_link.sh" "$C" "$cpu" tailwind_nif_nif_init "$d/nif.o" $objects "$d/libtailwind_nif.a"
-    sh "$C/bin/$cpu-unknown-cosmo-objcopy" --strip-unneeded "$d/nif.o"
+    sh "$C/bin/$cpu-linux-cosmo-objcopy" --strip-unneeded "$d/nif.o"
     # The object must have its entry, and no other global name.
-    globals=$(sh "$C/bin/$cpu-unknown-cosmo-nm" -g --defined-only "$d/nif.o" | awk '{print $3}')
+    globals=$(sh "$C/bin/$cpu-linux-cosmo-nm" -g --defined-only "$d/nif.o" | awk '{print $3}')
     if [ "$globals" != tailwind_nif_nif_init ]; then
         log "libtailwind_nif.$cpu.o has the global names: $globals"
         exit 1

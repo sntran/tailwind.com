@@ -49,6 +49,9 @@
 #include "libc/nt/runtime.h"
 #include "libc/nt/struct/overlapped.h"
 #include "libc/nt/thunk/msabi.h"
+
+/* INVALID_HANDLE_VALUE of Windows. Cosmopolitan 5.1.0 has no name for it. */
+#define NT_NO_HANDLE (-1)
 #endif
 
 /* The kinds of a path of tw_watch_add(). */
@@ -428,7 +431,7 @@ static int nt_start(void)
     if (!(nt_read = (nt_ReadDirectoryChangesW)GetProcAddress(kernel32, "ReadDirectoryChangesW")))
         return 0;
     /* A new port, with no handle. A failure gives 0. */
-    nt_port = CreateIoCompletionPort(kNtInvalidHandleValue, 0, 0, 1);
+    nt_port = CreateIoCompletionPort(NT_NO_HANDLE, 0, 0, 1);
     return nt_port != 0;
 }
 
@@ -533,7 +536,7 @@ static void nt_watch(const char *path, int kind)
     d->handle = CreateFile(p, kNtFileListDirectory,
                            kNtFileShareRead | kNtFileShareWrite | kNtFileShareDelete, NULL,
                            kNtOpenExisting, kNtFileFlagBackupSemantics | kNtFileFlagOverlapped, 0);
-    if (d->handle == kNtInvalidHandleValue || d->handle == 0) {
+    if (d->handle == NT_NO_HANDLE || d->handle == 0) {
         nt_free(d);
         return;
     }

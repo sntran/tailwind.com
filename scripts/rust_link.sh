@@ -18,6 +18,12 @@
 # zero after it, before the next .eh_frame. So OUT then gets one more CIE
 # (native/tailwind/c_src/eh_frame_pad.ld). See C43 in docs/UPSTREAM.md of BEAM.com.
 #
+# On x86_64, the thread-local code of Rust calls __tls_get_addr(), and ld
+# makes "mov %fs:0,%rax" from it, which is right on Linux only.
+# native/tailwind/c_src/tls_x86_64.c puts a call of __get_tls_rax() of
+# Cosmopolitan in its place. On aarch64, fixupobj of cosmocc changes this
+# code.
+#
 # RUST_LINK_SCRIPT, when it is set, is one more linker script for the two
 # links (scripts/nif.sh gives native/nif/sections.ld).
 set -eu
@@ -25,7 +31,7 @@ C=$1 cpu=$2 name=$3 out=$4
 shift 4
 root=$(cd "$(dirname "$0")/.." && pwd)
 ld=$C/bin/$cpu-linux-cosmo-ld
-objcopy=$C/bin/$cpu-unknown-cosmo-objcopy
+objcopy=$C/bin/$cpu-linux-cosmo-objcopy
 if [ -n "${RUST_LINK_SCRIPT:-}" ]; then
     set -- -T "$RUST_LINK_SCRIPT" "$@"
 fi
@@ -41,6 +47,11 @@ if [ "$(eh_frame_mod8)" = 4 ]; then
         exit 1
     fi
 fi
+if [ "$cpu" = x86_64 ]; then
+    sh "$C/bin/cosmocc" -O1 -o "$out.tls" "$root/native/tailwind/c_src/tls_x86_64.c"
+    sh "$out.tls" "$out.r" >&2
+fi
 sh "$objcopy" --keep-global-symbol="$name" --strip-debug \
+    --redefine-sym __tls_get_addr=__get_tls_rax \
     --remove-section=.llvmbc --remove-section=.llvmcmd "$out.r" "$out"
-rm -f "$out.r" "$out.eh"
+rm -f "$out.r" "$out.eh" "$out".tls*

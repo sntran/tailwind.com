@@ -7,20 +7,20 @@
 #   nightly  The nightly Rust for aarch64
 #   log      A function that writes a message
 
-# The cosmocc of sntran/cosmopolitan: the official cosmocc 4.0.2, with
+# The cosmocc of sntran/cosmopolitan: the official cosmocc 5.1.0, with
 # the libc, the tools and the loaders of the patches of BEAM.com (its
 # PATCHES.md). These patches give the aarch64 libc a Windows layer and
 # the loader bin/ape-arm64.exe: the file then runs as native code on
 # Windows on ARM64 (native/tailwind/c_src/main.c). They also give a
 # loader for macOS arm64 that checks its fixed addresses (C51 and C57 in
 # docs/UPSTREAM.md of BEAM.com).
-COSMOCC_VERSION=${COSMOCC_VERSION:-4.0.2-patched.8}
-COSMOCC_SHA256=${COSMOCC_SHA256:-2936dee91f98305f48d2e0ef64737e17ca9e928b94baacab730c87ffabd7866c}
+COSMOCC_VERSION=${COSMOCC_VERSION:-5.1.0-patched.2}
+COSMOCC_SHA256=${COSMOCC_SHA256:-1fc7755d62a12695eb7a9ceea0d446ed6adf8e5c910e589dab1ec45c4728baa4}
 COSMOCC_URL=${COSMOCC_URL:-https://github.com/sntran/cosmopolitan/releases/download/$COSMOCC_VERSION/cosmocc-$COSMOCC_VERSION.zip}
 
 # The calls of the Rust library that native/tailwind/c_src/cosmo_rust.c
 # translates.
-SYMS="syscall clock_gettime clock_nanosleep __errno_location pthread_attr_init
+SYMS="syscall clock_gettime clock_nanosleep pthread_attr_init
 pthread_attr_destroy pthread_attr_setstacksize pthread_attr_getstack
 pthread_attr_getguardsize pthread_getattr_np pthread_create open openat mmap
 getauxval sched_getaffinity fstat stat lstat fstatat __xpg_strerror_r"
@@ -77,7 +77,7 @@ rust_staticlib() {
     args=
     for s in $SYMS; do args="$args --redefine-sym $s=tw_rs_$s"; done
     # shellcheck disable=SC2086
-    sh "$C/bin/$cpu-unknown-cosmo-objcopy" $args "$a"
+    sh "$C/bin/$cpu-linux-cosmo-objcopy" $args "$a"
 }
 
 # package_store DIR: the store of the packages of the script engine in

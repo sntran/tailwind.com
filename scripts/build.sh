@@ -57,7 +57,8 @@ case "$CPUS" in
     *) cc=$CPUS-unknown-cosmo-cc ;;
 esac
 log "Linking $OUT with $cc"
-(cd "$work" && sh "$C/bin/$cc" -O2 -o tailwind.com main.c tailwind.o)
+# --wrap: the drive of a path on Windows (native/tailwind/c_src/main.c).
+(cd "$work" && sh "$C/bin/$cc" -O2 -Wl,--wrap=__mkunixpath -o tailwind.com main.c tailwind.o)
 # The shell header runs only a loader with the contents of the loaders of
 # this file (issue #28). A file for one CPU keeps the header of cosmocc,
 # which has another form.
