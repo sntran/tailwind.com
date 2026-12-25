@@ -29,6 +29,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -37,6 +38,7 @@
 #include <time.h>
 #include <unistd.h>
 #ifndef TW_WATCH_INOTIFY_ONLY
+#include "libc/calls/syscall_support-nt.internal.h"
 #include "libc/nt/createfile.h"
 #include "libc/nt/dll.h"
 #include "libc/nt/enum/accessmask.h"
@@ -402,8 +404,6 @@ typedef int(__msabi *nt_ReadDirectoryChangesW)(
     int64_t dir, void *buffer, uint32_t size, int subtree, uint32_t filter,
     uint32_t *bytes, struct NtOverlapped *overlapped, void *routine);
 
-int __mkntpathat(int, const char *, int, char16_t[PATH_MAX]);
-
 struct nt_dir {
     struct NtOverlapped ov; /* the first field: a completion gives its address */
     int64_t handle;
@@ -501,7 +501,7 @@ static void nt_watch(const char *path, int kind)
         return;
     /* The path of Cosmopolitan (/c/dir or c:/dir, UTF-8) as a path of
      * Windows (c:\dir, UTF-16). */
-    if ((n = __mkntpathat(AT_FDCWD, path, 0, p)) <= 0)
+    if ((n = __mkntpathat(AT_FDCWD, path, p)) <= 0)
         return;
     while (n > 1 && p[n - 1] == u'\\' && p[n - 2] != u':')
         p[--n] = 0;
