@@ -6,6 +6,21 @@ version of the package is in `mix.exs`, `package.json`,
 `src/tailwind.app.src` and `native/tailwind/Cargo.toml`. Each release
 also names its version of Tailwind CSS (see `UPSTREAM`).
 
+## 0.7.0 - 2026-12-25
+
+A build with Cosmopolitan 5.1.0. The native NIF objects need a `beam.com`
+that is also a build of Cosmopolitan 5.1.0.
+
+### Changed
+
+- The program and the NIF now build with cosmocc 5.1.0-patched.2 of
+  sntran/cosmopolitan: the official cosmocc 5.1.0 with the patches of
+  BEAM.com. An error of the system has the text and the number of Linux
+  on each system.
+- The native NIF objects (`libtailwind_nif.x86_64.o` and
+  `libtailwind_nif.aarch64.o`) load only in a `beam.com` with
+  Cosmopolitan 5.1.0. For an older `beam.com`, use the objects of 0.6.2.
+
 ## 0.6.2 - 2026-12-08
 
 Two fixes for Rosetta 2 on Apple silicon (an x86_64 Linux container): a
