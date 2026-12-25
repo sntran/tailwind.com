@@ -9,7 +9,7 @@ and aarch64 (ARM64).
 [Cosmopolitan Libc](https://github.com/jart/cosmopolitan), in the way of
 [BEAM.com](https://github.com/sntran/BEAM.com). The build uses the
 `cosmocc` of [sntran/cosmopolitan](https://github.com/sntran/cosmopolitan):
-the official `cosmocc` 4.0.2 with the patches of BEAM.com, for Windows
+the official `cosmocc` 5.1.0 with the patches of BEAM.com, for Windows
 on ARM64, macOS on arm64 and Linux on Rosetta. It takes the place of:
 
 - **The official `tailwindcss` program**: the same options, the same
@@ -63,7 +63,7 @@ tailwind.com [--input input.css] [--output output.css] [--watch] [--poll=ms] [op
 In `mix.exs`, replace the Hex package `tailwind`:
 
 ```elixir
-{:tailwind, github: "sntran/tailwind.com", tag: "v0.6.2", runtime: Mix.env() == :dev}
+{:tailwind, github: "sntran/tailwind.com", tag: "v0.7.0", runtime: Mix.env() == :dev}
 ```
 
 The modules of a release download the `tailwind.com` of that release.

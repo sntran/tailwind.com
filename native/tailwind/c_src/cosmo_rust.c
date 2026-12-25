@@ -2,9 +2,10 @@
  * library, translated for Cosmopolitan.
  *
  * The std of Rust for musl has the numbers of Linux in its code: the
- * clocks, errno, the flags of open() and mmap(), the keys of getauxval(),
- * and the futex as a system call. Cosmopolitan sets these values for each
- * system at run time, and has no system call futex outside Linux. The
+ * clocks, the flags of open() and mmap(), the keys of getauxval(), and the
+ * futex as a system call. Cosmopolitan sets most of these values for each
+ * system at run time, and has no system call futex outside Linux. Since
+ * 5.1.0, its error numbers are the ones of Linux on each system. The
  * pthread_attr_t of musl has 56 bytes, and that of Cosmopolitan 64.
  *
  * objcopy --redefine-sym gives each call below its tw_rs_ name in the
@@ -28,58 +29,16 @@
 #include <time.h>
 #include <unistd.h>
 
-
-/* errno: the values of Cosmopolitan for this system, and the numbers of
- * Linux. */
-static const struct { const errno_t *host; int linux; } errno_map[] = {
-      {&EPERM, 1},    {&ENOENT, 2},   {&ESRCH, 3},      {&EINTR, 4},     {&EIO, 5},
-      {&ENXIO, 6},    {&E2BIG, 7},    {&ENOEXEC, 8},    {&EBADF, 9},     {&ECHILD, 10},
-      {&EAGAIN, 11},  {&ENOMEM, 12},  {&EACCES, 13},    {&EFAULT, 14},   {&EBUSY, 16},
-      {&EEXIST, 17},  {&EXDEV, 18},   {&ENODEV, 19},    {&ENOTDIR, 20},  {&EISDIR, 21},
-      {&EINVAL, 22},  {&ENFILE, 23},  {&EMFILE, 24},    {&ENOTTY, 25},   {&EFBIG, 27},
-      {&ENOSPC, 28},  {&ESPIPE, 29},  {&EROFS, 30},     {&EMLINK, 31},   {&EPIPE, 32},
-      {&EDOM, 33},    {&ERANGE, 34},  {&EDEADLK, 35},   {&ENAMETOOLONG, 36},
-      {&ENOSYS, 38},  {&ENOTEMPTY, 39}, {&ELOOP, 40},   {&EOVERFLOW, 75},
-      {&ENOTSUP, 95}, {&EADDRINUSE, 98}, {&ECONNREFUSED, 111},
-      {&ETIMEDOUT, 110}, {&EINPROGRESS, 115},
-};
-
-/* errno: the value of Cosmopolitan for this system, as a number of Linux. */
-static int linux_errno(int e) {
-  for (size_t i = 0; i < sizeof(errno_map) / sizeof(errno_map[0]); i++)
-    if (*errno_map[i].host == e) return errno_map[i].linux;
-  return e;
-}
-
-/* errno: a number of Linux, as the value of Cosmopolitan for this system. */
-static int host_errno(int linux) {
-  for (size_t i = 0; i < sizeof(errno_map) / sizeof(errno_map[0]); i++)
-    if (errno_map[i].linux == linux) return *errno_map[i].host;
-  return linux;
-}
-
 /* The text of an error. On Linux targets, std calls __xpg_strerror_r(),
  * the strerror_r() of XSI: it gives 0, or an error number. The
  * __xpg_strerror_r() of Cosmopolitan gives the buffer (a char *), and std
  * read the low 32 bits of its address as the result. When bit 31 of the
  * address was set, the result was negative, and std stopped with the
  * panic "strerror_r failure" (on Windows on ARM64, the stack of a thread
- * was at such an address). The number is a number of Linux. */
-int tw_rs___xpg_strerror_r(int linux, char *buf, size_t size) {
-  return strerror_r(host_errno(linux), buf, size);
+ * was at such an address). */
+int tw_rs___xpg_strerror_r(int e, char *buf, size_t size) {
+  return strerror_r(e, buf, size);
 }
-
-static _Thread_local int last_errno = -1;
-
-int *tw_rs___errno_location(void) {
-  /* Rust reads errno just after a failed call. The value is translated
-   * once: a second read of the same value keeps it. */
-  int *e = __errno_location();
-  if (*e != last_errno) last_errno = *e = linux_errno(*e);
-  return e;
-}
-
-static void set_linux_errno(int linux) { last_errno = *__errno_location() = linux; }
 
 /* The clocks of Linux. */
 static int host_clock(int linux) {
@@ -98,7 +57,7 @@ static int host_clock(int linux) {
 
 int tw_rs_clock_gettime(int clock, struct timespec *ts) {
   int c = host_clock(clock);
-  if (c == -1) return set_linux_errno(22), -1;
+  if (c == -1) return errno = EINVAL, -1;
   return clock_gettime(c, ts);
 }
 
@@ -106,7 +65,7 @@ int tw_rs_clock_nanosleep(int clock, int flags, const struct timespec *t, struct
   int c = host_clock(clock);
   if (c == -1) return 22;
   int r = clock_nanosleep(c, flags, t, rem); /* TIMER_ABSTIME is 1 everywhere */
-  return r ? linux_errno(r) : 0;
+  return r;
 }
 
 /* syscall(): the futex and getrandom on each system, else Linux only. */
@@ -131,24 +90,23 @@ long tw_rs_syscall(long n, long a, long b, long c, long d, long e, long f) {
         t = &abs;
       }
       int r = cosmo_futex_wait((_Atomic(int) *)a, (int)c, 0, CLOCK_MONOTONIC, t);
-      if (r < 0) return set_linux_errno(linux_errno(-r)), -1;
+      if (r < 0) return errno = -r, -1;
       return 0;
     }
     if (op == 1) { /* FUTEX_WAKE */
       int r = cosmo_futex_wake((_Atomic(int) *)a, (int)c, 0);
       return r < 0 ? 0 : r;
     }
-    return set_linux_errno(38), -1;
+    return errno = ENOSYS, -1;
   }
   if (n == SYS_GETRANDOM) {
-    ssize_t r = getrandom((void *)a, (size_t)b, 0);
-    return r < 0 ? (set_linux_errno(linux_errno(errno)), -1) : r;
+    return getrandom((void *)a, (size_t)b, 0);
   }
   /* Each other system call fails with ENOSYS, also on Linux: the syscall()
    * of Cosmopolitan does not take the numbers of Linux aarch64. std then
    * takes its fallback, for example fstat() for statx. */
   (void)e, (void)f;
-  return set_linux_errno(38), -1;
+  return errno = ENOSYS, -1;
 }
 
 /* pthread_attr_t: Rust gives 56 bytes. They keep a pointer to the
@@ -166,7 +124,7 @@ int tw_rs_pthread_attr_init(void *attr) {
   pthread_attr_t *real = malloc(sizeof(pthread_attr_t));
   if (!real) return 12;
   int r = pthread_attr_init(real);
-  if (r) return free(real), linux_errno(r);
+  if (r) return free(real), r;
   b->magic = BOXED;
   b->real = real;
   return 0;
@@ -183,27 +141,27 @@ int tw_rs_pthread_attr_destroy(void *attr) {
 
 int tw_rs_pthread_attr_setstacksize(void *attr, size_t size) {
   pthread_attr_t *real = unbox(attr);
-  return real ? linux_errno(pthread_attr_setstacksize(real, size)) : 22;
+  return real ? pthread_attr_setstacksize(real, size) : 22;
 }
 
 int tw_rs_pthread_attr_getstack(void *attr, void **addr, size_t *size) {
   pthread_attr_t *real = unbox(attr);
-  return real ? linux_errno(pthread_attr_getstack(real, addr, size)) : 22;
+  return real ? pthread_attr_getstack(real, addr, size) : 22;
 }
 
 int tw_rs_pthread_attr_getguardsize(void *attr, size_t *size) {
   pthread_attr_t *real = unbox(attr);
-  return real ? linux_errno(pthread_attr_getguardsize(real, size)) : 22;
+  return real ? pthread_attr_getguardsize(real, size) : 22;
 }
 
 int tw_rs_pthread_getattr_np(pthread_t thread, void *attr) {
   int r = tw_rs_pthread_attr_init(attr);
   if (r) return r;
-  return linux_errno(pthread_getattr_np(thread, unbox(attr)));
+  return pthread_getattr_np(thread, unbox(attr));
 }
 
 int tw_rs_pthread_create(pthread_t *t, void *attr, void *(*fn)(void *), void *arg) {
-  return linux_errno(pthread_create(t, attr ? unbox(attr) : NULL, fn, arg));
+  return pthread_create(t, attr ? unbox(attr) : NULL, fn, arg);
 }
 
 /* open() and openat(): the flags of Linux. */
@@ -225,9 +183,7 @@ int tw_rs_open(const char *path, int flags, ...) {
   va_start(va, flags);
   unsigned mode = va_arg(va, unsigned);
   va_end(va);
-  int r = open(path, host_oflags(flags), mode);
-  if (r < 0) set_linux_errno(linux_errno(errno));
-  return r;
+  return open(path, host_oflags(flags), mode);
 }
 
 int tw_rs_openat(int dir, const char *path, int flags, ...) {
@@ -235,9 +191,7 @@ int tw_rs_openat(int dir, const char *path, int flags, ...) {
   va_start(va, flags);
   unsigned mode = va_arg(va, unsigned);
   va_end(va);
-  int r = openat(dir == -100 ? AT_FDCWD : dir, path, host_oflags(flags), mode);
-  if (r < 0) set_linux_errno(linux_errno(errno));
-  return r;
+  return openat(dir == -100 ? AT_FDCWD : dir, path, host_oflags(flags), mode);
 }
 
 /* mmap(): the flags of Linux. PROT_* are the same everywhere. */
@@ -249,9 +203,7 @@ void *tw_rs_mmap(void *addr, size_t len, int prot, int flags, int fd, long off) 
   if (flags & 0x20) f |= MAP_ANONYMOUS;
   if (flags & 0x4000) f |= MAP_NORESERVE;
   /* MAP_STACK (0x20000) is a hint: Cosmopolitan has none. */
-  void *r = mmap(addr, len, prot, f, fd, off);
-  if (r == MAP_FAILED) set_linux_errno(linux_errno(errno));
-  return r;
+  return mmap(addr, len, prot, f, fd, off);
 }
 
 /* getauxval(): the keys of Linux. */
@@ -268,7 +220,7 @@ unsigned long tw_rs_getauxval(unsigned long key) {
  * take the number of CPUs from sysconf(), whose keys are the same. */
 int tw_rs_sched_getaffinity(int pid, size_t size, void *set) {
   (void)pid, (void)size, (void)set;
-  return set_linux_errno(38), -1;
+  return errno = ENOSYS, -1;
 }
 
 /* struct stat: on x86_64, the layout of musl is the layout of Cosmopolitan
@@ -299,7 +251,7 @@ _Static_assert(sizeof(struct musl_stat) == 144, "the struct stat of musl x86_64"
 #endif
 
 static int musl_stat(int r, const struct stat *h, struct musl_stat *m) {
-  if (r) return set_linux_errno(linux_errno(errno)), -1;
+  if (r) return -1;
   memset(m, 0, sizeof(*m));
   m->st_dev = h->st_dev;
   m->st_ino = h->st_ino;

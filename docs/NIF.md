@@ -85,6 +85,10 @@ them by name) and the functions of the C library of
 names that BEAM.com added on 2026-11-11 (`asinf`, `atanf`, `expm1`,
 `malloc_usable_size` and `__hostos`): a `beam.com` before that does not
 load the object, and the error names the first name that is not there.
+Since 0.7.0, the objects are a build of Cosmopolitan 5.1.0, and need a
+`beam.com` that is also a build of 5.1.0: the numbers of the errors and the
+thread-local data are different. A `beam.com` with 4.0.2 loads the objects
+of 0.6.2.
 
 The object is the program of the file tailwind.com, with the NIF in
 place of `main()`. It has each version of Tailwind CSS 4, as the file

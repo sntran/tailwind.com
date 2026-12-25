@@ -29,6 +29,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -37,6 +38,7 @@
 #include <time.h>
 #include <unistd.h>
 #ifndef TW_WATCH_INOTIFY_ONLY
+#include "libc/calls/syscall_support-nt.internal.h"
 #include "libc/nt/createfile.h"
 #include "libc/nt/dll.h"
 #include "libc/nt/enum/accessmask.h"
@@ -49,6 +51,9 @@
 #include "libc/nt/runtime.h"
 #include "libc/nt/struct/overlapped.h"
 #include "libc/nt/thunk/msabi.h"
+
+/* INVALID_HANDLE_VALUE of Windows. Cosmopolitan 5.1.0 has no name for it. */
+#define NT_NO_HANDLE (-1)
 #endif
 
 /* The kinds of a path of tw_watch_add(). */
@@ -399,8 +404,6 @@ typedef int(__msabi *nt_ReadDirectoryChangesW)(
     int64_t dir, void *buffer, uint32_t size, int subtree, uint32_t filter,
     uint32_t *bytes, struct NtOverlapped *overlapped, void *routine);
 
-int __mkntpathat(int, const char *, int, char16_t[PATH_MAX]);
-
 struct nt_dir {
     struct NtOverlapped ov; /* the first field: a completion gives its address */
     int64_t handle;
@@ -428,7 +431,7 @@ static int nt_start(void)
     if (!(nt_read = (nt_ReadDirectoryChangesW)GetProcAddress(kernel32, "ReadDirectoryChangesW")))
         return 0;
     /* A new port, with no handle. A failure gives 0. */
-    nt_port = CreateIoCompletionPort(kNtInvalidHandleValue, 0, 0, 1);
+    nt_port = CreateIoCompletionPort(NT_NO_HANDLE, 0, 0, 1);
     return nt_port != 0;
 }
 
@@ -498,7 +501,7 @@ static void nt_watch(const char *path, int kind)
         return;
     /* The path of Cosmopolitan (/c/dir or c:/dir, UTF-8) as a path of
      * Windows (c:\dir, UTF-16). */
-    if ((n = __mkntpathat(AT_FDCWD, path, 0, p)) <= 0)
+    if ((n = __mkntpathat(AT_FDCWD, path, p)) <= 0)
         return;
     while (n > 1 && p[n - 1] == u'\\' && p[n - 2] != u':')
         p[--n] = 0;
@@ -533,7 +536,7 @@ static void nt_watch(const char *path, int kind)
     d->handle = CreateFile(p, kNtFileListDirectory,
                            kNtFileShareRead | kNtFileShareWrite | kNtFileShareDelete, NULL,
                            kNtOpenExisting, kNtFileFlagBackupSemantics | kNtFileFlagOverlapped, 0);
-    if (d->handle == kNtInvalidHandleValue || d->handle == 0) {
+    if (d->handle == NT_NO_HANDLE || d->handle == 0) {
         nt_free(d);
         return;
     }

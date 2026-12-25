@@ -1,5 +1,6 @@
 /* The entry of tailwind.com: the program is in the Rust library. */
 #include <cosmo.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
 #include <stdint.h>
@@ -14,6 +15,55 @@
 #include "libc/runtime/runtime.h" /* __get_tmpdir() */
 
 int tailwind_main(int argc, char **argv);
+
+/* The drive in a path of Windows. Since 5.1.0, a path of Cosmopolitan on
+ * the system drive has no drive: getcwd() gives /Users/me, not /C/Users/me.
+ * The program writes such a path in its messages, gives it to JavaScript as
+ * C:/Users/me, and gives it to the loader below. So this gives each path
+ * its drive again. scripts/build.sh links the program with
+ * -Wl,--wrap=__mkunixpath. See C97 in docs/UPSTREAM.md of BEAM.com. It also
+ * runs before the start of the runtime, so it uses no thread-local data
+ * except errno. */
+int __real___mkunixpath(const char16_t *path, char *out);
+int __wrap___mkunixpath(const char16_t *path, char *out);
+
+static int nt_slash(char16_t c)
+{
+    return c == '\\' || c == '/';
+}
+
+/* The drive of a path with a drive and a slash, or 0. */
+static char nt_drive(const char16_t *path)
+{
+    /* \\?\C:\dir, \\.\C:\dir and \??\C:\dir */
+    if (nt_slash(path[0]) && (nt_slash(path[1]) || path[1] == '?') &&
+        (path[2] == '?' || path[2] == '.') && nt_slash(path[3]))
+        path += 4;
+    if ((path[0] | 32) < 'a' || (path[0] | 32) > 'z' || path[1] != ':' || !nt_slash(path[2]))
+        return 0;
+    return path[0];
+}
+
+int __wrap___mkunixpath(const char16_t *path, char *out)
+{
+    /* Before the call: GetProgramExecutableName() gives one buffer for both
+     * paths. */
+    char drive = nt_drive(path);
+    int n = __real___mkunixpath(path, out);
+
+    if (n < 0 || !drive)
+        return n;
+    if (out[0] == '/' && (out[1] | 32) == (drive | 32) && (out[2] == '/' || !out[2]))
+        return n;
+    if (n + 2 >= PATH_MAX) {
+        errno = ENAMETOOLONG;
+        return -1;
+    }
+    memmove(out + 2, out, n + 1);
+    out[0] = '/';
+    out[1] = drive;
+    return n + 2;
+}
 
 #ifdef __x86_64__
 /* Windows on ARM64. The PE header of the file is for x86_64, so Windows
