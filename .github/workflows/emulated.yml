@@ -1,0 +1,35 @@
+name: Emulated starts
+
+# A comparison: the x86_64 half of two releases in the x64 emulation of
+# Windows on ARM64. The run counts the starts that fail.
+on:
+  push:
+    branches: ["debug/emulated-starts"]
+
+permissions:
+  contents: read
+
+jobs:
+  emulated:
+    name: ${{ matrix.tag }}, part ${{ matrix.part }}
+    runs-on: windows-11-arm
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: [v0.6.2, v0.7.0]
+        part: [1, 2, 3, 4]
+    defaults:
+      run:
+        shell: bash
+    env:
+      RUST_BACKTRACE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: 1500 starts in the x64 emulation
+        run: |
+          mkdir -p build
+          curl -fsSL -o build/tailwind.com "https://github.com/sntran/tailwind.com/releases/download/${{ matrix.tag }}/tailwind.com"
+          perl -0777 -pe 's{(?<!/zip/)ape-arm64\.exe}{ape-arm64.ex_}g' build/tailwind.com > build/emulated.com
+          sh tests/arch.sh build/emulated.com x64
+          sh tests/starts.sh build/emulated.com 1500
