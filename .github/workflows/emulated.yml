@@ -1,7 +1,8 @@
 name: Emulated starts
 
-# A comparison: the x86_64 half of two releases in the x64 emulation of
-# Windows on ARM64. The run counts the starts that fail.
+# Two questions about the starts that fail in the x64 emulation of
+# Windows on ARM64: does the emulation keep the memory order of x86 (the
+# job "order"), and which starts fail (the job "starts").
 on:
   push:
     branches: ["debug/emulated-starts"]
@@ -10,15 +11,45 @@ permissions:
   contents: read
 
 jobs:
-  emulated:
-    name: ${{ matrix.tag }}, part ${{ matrix.part }}
-    runs-on: windows-11-arm
+  order:
+    name: Memory order on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-11-arm, windows-2025]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: |
+          status=0
+          for n in 1 2 3; do
+            for f in order402 order51b; do
+              echo "$f, try $n"
+              timeout 120 tests/order/$f.exe 5000 || status=$?
+            done
+          done
+          exit $status
+  starts:
+    name: ${{ matrix.tag }} on ${{ matrix.os }}, part ${{ matrix.part }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        tag: [v0.6.2, v0.7.0]
         part: [1, 2, 3, 4]
+        include:
+          - {part: 1, os: windows-11-arm, tag: v0.6.2}
+          - {part: 2, os: windows-11-arm, tag: v0.6.2}
+          - {part: 3, os: windows-11-arm, tag: v0.6.2}
+          - {part: 4, os: windows-11-arm, tag: v0.6.2}
+          - {part: 5, os: windows-2025, tag: v0.7.0}
+          - {part: 6, os: windows-2025, tag: v0.7.0}
+          - {part: 7, os: windows-2025, tag: v0.7.0}
+          - {part: 8, os: windows-2025, tag: v0.7.0}
     defaults:
       run:
         shell: bash
@@ -26,7 +57,7 @@ jobs:
       RUST_BACKTRACE: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: 1500 starts in the x64 emulation
+      - name: 1500 starts of the x86_64 half
         run: |
           mkdir -p build
           curl -fsSL -o build/tailwind.com "https://github.com/sntran/tailwind.com/releases/download/${{ matrix.tag }}/tailwind.com"
