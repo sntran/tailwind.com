@@ -131,7 +131,7 @@ while [ $n -lt "$count" ]; do
     if [ -n "$problem" ]; then
         failed=$((failed + 1))
         echo "starts: start $n: $problem" >&2
-        sed 's/^/    /' "$work/stderr.txt" | head -20 >&2
+        sed 's/^/    /' "$work/stderr.txt" | head -150 >&2
     fi
     if [ $((n % 250)) = 0 ]; then
         echo "starts: $n starts, $failed failed, $((total / n)) ms on average"
