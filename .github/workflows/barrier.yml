@@ -1,4 +1,4 @@
-name: Emulated barrier
+name: Emulated stack order
 
 # Does the x64 emulation of Windows on ARM64 keep the full barriers of
 # x86? tests/order/barrier.c has the test and its control.
@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-11-arm, windows-2025]
-        part: [1, 2]
+        part: [1, 2, 3]
     defaults:
       run:
         shell: bash
@@ -26,5 +26,5 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: |
           status=0
-          for n in 1 2 3; do timeout 200 tests/order/barrier.exe 5000000 || status=$?; done
+          for n in 1 2 3; do timeout 200 tests/order/stack.exe 3000000 || status=$?; done
           exit $status
