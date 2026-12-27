@@ -11,6 +11,8 @@ members = [
 # only. The scanner (native/scanner) is a copy of the code of Tailwind
 # CSS: CI runs its own tests with -p.
 default-members = ["native/tailwind"]
+# A copy of a crate of crates.io, with one change ([patch.crates-io]).
+exclude = ["native/rayon-core"]
 
 # The version of the packages (package.json, mix.exs, src/tailwind.app.src
 # and these crates): sh scripts/sync-upstream.sh check compares them.
@@ -36,3 +38,8 @@ strip = "symbols"
 
 [profile.release.package.tailwind]
 opt-level = 3
+
+# The threads of the scanner. The copy has one more barrier, for the x64
+# emulation of Windows on ARM64: native/rayon-core.patch has the reason.
+[patch.crates-io]
+rayon-core = { path = "native/rayon-core" }

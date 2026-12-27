@@ -6,6 +6,18 @@ version of the package is in `mix.exs`, `package.json`,
 `src/tailwind.app.src` and `native/tailwind/Cargo.toml`. Each release
 also names its version of Tailwind CSS (see `UPSTREAM`).
 
+## Unreleased
+
+### Fixed
+
+- On Windows on ARM64, the program could stop with a panic of `rayon`
+  when it ran in the x64 emulation of Windows (about 1 of 5,000 starts).
+  The program runs there only when its ARM64 loader cannot start. The
+  emulation does not keep the order of two loads of x86 when the first
+  one has an address of the stack pointer. A thread then saw that a job
+  was done, but not its result. The program now has one more barrier at
+  this place, in its copy of `rayon-core` (`native/rayon-core.patch`).
+
 ## 0.7.0 - 2026-12-25
 
 A build with Cosmopolitan 5.1.0. The native NIF objects need a `beam.com`
