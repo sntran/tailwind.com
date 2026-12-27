@@ -24,6 +24,13 @@ files for the scanner, in native/scanner/ignore)
   https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore
   https://github.com/tailwindlabs/tailwindcss
 
+rayon-core 1.13.0 with one change (the threads of the scanner, in
+native/rayon-core; the change is native/rayon-core.patch)
+  Copyright (c) 2010 The Rust Project Developers.
+  MIT License or Apache License 2.0 (native/rayon-core/LICENSE-MIT,
+  native/rayon-core/LICENSE-APACHE).
+  https://github.com/rayon-rs/rayon
+
 Lightning CSS 1.0.0-alpha.72 (the optimizer of --minify and --optimize)
   Copyright Devon Govett and the contributors of Lightning CSS.
   Mozilla Public License 2.0 (licenses/mpl-2.0.txt). The source is at

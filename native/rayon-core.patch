@@ -1,0 +1,37 @@
+The change of rayon-core for the x64 emulation of Windows on ARM64
+(scripts/rayon-core.sh applies it).
+
+A join of rayon waits until the latch of its job is set, and then takes
+the result of the job. Another thread wrote the result, and then set the
+latch. The latch is a variable on the stack of the thread that waits, so
+the compiler reads it with an address of %rsp: "mov 0x28(%rsp),%rax".
+
+An x86_64 CPU does not move a load before an earlier load, so this load
+needs no barrier. The x64 emulation of Windows on ARM64 (Prism) adds the
+barrier of this rule to a load with another register, but not to a load
+with %rsp. There, a later load can give the memory from before the latch
+was set. The thread then finds no result, and rayon stops with a panic
+(JobResult::None in into_return_value).
+
+So the thread that sees the latch set runs one full barrier. This occurs
+one time for each job that another thread took, and takes about 5 ns.
+The other waits of rayon use a mutex or a locked instruction, which are
+full barriers.
+--- a/src/latch.rs
++++ b/src/latch.rs
+@@ -131,7 +131,14 @@
+     /// Test if this latch has been set.
+     #[inline]
+     pub(super) fn probe(&self) -> bool {
+-        self.state.load(Ordering::Acquire) == SET
++        let set = self.state.load(Ordering::Acquire) == SET;
++        // The latch of a join is on the stack of the thread that waits.
++        // See rayon-core.patch.
++        #[cfg(target_arch = "x86_64")]
++        if set {
++            std::sync::atomic::fence(Ordering::SeqCst);
++        }
++        set
+     }
+ }
+ 

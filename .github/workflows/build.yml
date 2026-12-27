@@ -63,6 +63,11 @@ jobs:
           sh scripts/scanner.sh "$RUNNER_TEMP/tailwindcss"
           git diff --exit-code -- native/scanner
           test -z "$(git status --porcelain -- native/scanner)"
+      - name: The copy of rayon-core, from the crate of crates.io
+        run: |
+          sh scripts/rayon-core.sh
+          git diff --exit-code -- native/rayon-core
+          test -z "$(git status --porcelain -- native/rayon-core)"
       - name: The tests of the scanner
         run: cargo test --release -p tailwind-scanner -p tailwind-ignore -p tailwind-classification-macros
       - name: Clippy

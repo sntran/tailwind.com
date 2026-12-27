@@ -15,6 +15,7 @@ native/tailwind/        the compiler and the command line program (Rust)
   c_src/                the entry in C, the calls of Rust for Cosmopolitan, the file events
   c_src/quickjs/, js.c  QuickJS, and its API for Rust
 native/scanner/         the scanner of Tailwind CSS: a copy of its three crates (native/scanner/README.md)
+native/rayon-core/      the crate rayon-core with one change (native/rayon-core.patch, scripts/rayon-core.sh)
 scripts/build.sh        the link of the Rust library into tailwind.com
 src/tailwind.erl        Erlang: install and run tailwind.com
 lib/                    Elixir: the module Tailwind and the Mix tasks
@@ -719,6 +720,27 @@ the file at its fixed addresses, and starts it.
   continues in the x64 emulation.
 - The aarch64 half uses `ReadDirectoryChangesW()` for the watch, as the
   x86_64 half does.
+
+The x64 emulation of Windows does not keep the full memory order of x86.
+A load with an address of `%rsp` gets no barrier, so a later load can
+come first. This is important only for a variable on the stack of a
+thread that another thread writes, as the latch of a join of `rayon`.
+A test of this order in the emulation, with one million tries for each
+form of the code, gave these results on six machines (Azure Cobalt 100
+and 200):
+
+| The load of the flag, then the load of the data | Old data |
+|---|---|
+| The flag with an address of `%rsp` | up to 21% |
+| The flag with another register, also for the same memory | 0 |
+| The flag with `%rsp`, then `mfence`, `lfence` or a locked instruction | 0 |
+
+A real x86_64 CPU gave 0 in each case. So `native/rayon-core` is the
+crate `rayon-core` with one barrier after the load that sees the latch
+set (`native/rayon-core.patch`). In the LLVM code of the program after
+LTO, the only other load of this kind that waits for another thread is
+in `once_cell`, for the debug log of the scanner. It has no barrier, and
+no test showed a fault there.
 
 `tests/arch.sh` checks the half that runs on each system: a plugin puts
 `process.arch` into the CSS. The job `starts` starts the file 2000 times
