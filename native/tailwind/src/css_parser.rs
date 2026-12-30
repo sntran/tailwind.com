@@ -182,9 +182,21 @@ pub fn parse(input: &str) -> Result<Vec<AstNode>, CssSyntaxError> {
 /// not empty), each node has its source location, and the message of an
 /// error starts with `file:line:column: `.
 pub fn parse_with_source(input: &str, from: Option<&str>) -> Result<Vec<AstNode>, CssSyntaxError> {
+    parse_input(input, from, false)
+}
+
+/// `parse_with_source` for CSS that the printer made (`to_css`). The value
+/// of a custom property that is only white space (`--x:  ;`) stays: the
+/// printer then gives the same text again.
+#[cfg(feature = "lower")]
+pub(crate) fn parse_printed(input: &str, from: Option<&str>) -> Result<Vec<AstNode>, CssSyntaxError> {
+    parse_input(input, from, true)
+}
+
+fn parse_input(input: &str, from: Option<&str>, keep_blank: bool) -> Result<Vec<AstNode>, CssSyntaxError> {
     // Before 4.1.6 the parser replaced each `\r\n` of the input first.
     if !crate::switches::CRLF_STAYS.on() && input.contains("\r\n") {
-        return parse_with_source(&input.replace("\r\n", "\n"), from);
+        return parse_input(&input.replace("\r\n", "\n"), from, keep_blank);
     }
 
     let bytes = input.as_bytes();
@@ -347,12 +359,15 @@ pub fn parse_with_source(input: &str, from: Option<&str>) -> Result<Vec<AstNode>
                     None => "",
                 };
 
-                let Some(declaration) = parse_declaration(text, colon_idx, value_end) else {
+                let Some(mut declaration) = parse_declaration(text, colon_idx, value_end) else {
                     return Err(CssSyntaxError::new(
                         "Invalid custom property, expected a value",
                         location(source, start, i),
                     ));
                 };
+                if keep_blank {
+                    keep_blank_value(&mut declaration, text, colon_idx);
+                }
                 attach(&mut stack, &mut ast, track(source, declaration, start, i));
             }
             // The end of an at-rule with no block.
@@ -588,6 +603,22 @@ fn parse_declaration(buffer: &str, colon_idx: Option<usize>, value_end: usize) -
         Some(trim_value(&buffer[value_start..]).to_string()),
         false,
     ))
+}
+
+/// Give a custom property with an empty value its white space again.
+/// `text` is the text of the declaration. The printer puts a space after
+/// the `:`, and a space before `!important`: these are not a part of the
+/// value.
+fn keep_blank_value(node: &mut AstNode, text: &str, colon_idx: Option<usize>) {
+    let (AstNode::Declaration(declaration), Some(colon_idx)) = (node, colon_idx) else { return };
+    if declaration.value.as_deref() != Some("") {
+        return;
+    }
+    let rest = &text[colon_idx + 1..];
+    let blank = &rest[..rest.len() - js_trim_start(rest).len()];
+    let blank = blank.strip_prefix(' ').unwrap_or(blank);
+    let blank = if declaration.important { blank.strip_suffix(' ').unwrap_or(blank) } else { blank };
+    declaration.value = Some(blank.to_string());
 }
 
 /// Remove the white space around a value. An escaped white space

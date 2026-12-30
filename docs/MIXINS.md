@@ -435,10 +435,10 @@ fixes.
 Tailwind CSS splits the params of `@apply` at each space, also in the
 arguments of a mixin. So `@apply --card(red, 2rem)` is the mixin
 `--card(red,` and the utility `2rem)`, and the error "You cannot use
-`@apply` with both mixins and utilities". This program splits only at
-the spaces that are not in parentheses, brackets, braces or strings
-(`top_level_words` of `native/tailwind/src/apply.rs`). Where upstream
-gives no error, the result is the same.
+`@apply` with both mixins and utilities". In this program, the call of a
+mixin (`--name(…)`, with its brackets and strings closed) is one word
+(`apply_words` of `native/tailwind/src/apply.rs`). Where upstream gives
+no error, the result is the same.
 
 ### `@contents;` with no block
 

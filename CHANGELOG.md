@@ -17,6 +17,12 @@ also names its version of Tailwind CSS (see `UPSTREAM`).
   one has an address of the stack pointer. A thread then saw that a job
   was done, but not its result. The program now has one more barrier at
   this place, in its copy of `rayon-core` (`native/rayon-core.patch`).
+- `@apply --name[ flex`, and other text with a bracket that is not
+  closed or that is not the call of a mixin, gives the error of the
+  official program again. The program kept such a rule in the output.
+- With `--optimize` or `--minify`, a custom property with a value of only
+  white space (`[--x:_]`) keeps this white space when the stylesheet also
+  has something to lower, such as `pow()` or `round()`.
 
 ## 0.7.0 - 2026-12-25
 

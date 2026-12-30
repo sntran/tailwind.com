@@ -58,6 +58,17 @@ fn the_source_map_goes_through_the_lowering() {
 }
 
 #[test]
+fn a_value_of_white_space_stays_when_the_step_runs() {
+    // Lightning CSS keeps this white space, so the step keeps it too.
+    for value in ["", " ", "   ", " !important", "  !important", "    !important"] {
+        let input = format!(".a {{\n  --x: {value};\n}}\n");
+        let alone = optimize(&input, "input.css", false, None).unwrap().code;
+        let with_math = optimize(&format!("{input}.b {{\n  --y: pow(2, 2);\n}}\n"), "input.css", false, None).unwrap().code;
+        assert_eq!(with_math, format!("{alone}\n.b {{\n  --y: 4;\n}}\n"), "{value:?}");
+    }
+}
+
+#[test]
 fn a_stylesheet_with_no_function_and_no_mixin_does_not_change() {
     // `@apply --name` with no `@mixin`: the step does not run, and the
     // rule stays for the browser. The split of the rule is from Lightning

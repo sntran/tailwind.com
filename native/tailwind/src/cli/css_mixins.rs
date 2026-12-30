@@ -15,7 +15,7 @@
 //! The step changes nothing in a stylesheet with none of these rules.
 
 use crate::ast::{AstNode, AtRule, Declaration, Loc};
-use crate::css_parser::parse_with_source;
+use crate::css_parser::parse_printed;
 use crate::hash::{HashMap, HashSet};
 use crate::source_maps::create_source_map;
 use crate::to_css::{to_css, to_css_tracked};
@@ -181,7 +181,7 @@ pub fn lower(input: &str, file: &str, targets: &Browsers, with_map: bool) -> Opt
         return None;
     }
     let from = with_map.then_some(file).filter(|file| !file.is_empty());
-    let mut ast = parse_with_source(input, from).ok()?;
+    let mut ast = parse_printed(input, from).ok()?;
 
     let mut lowering = Lowering { ifs, ..Lowering::default() };
     // `@when` first: the body of a function or a mixin can have it.

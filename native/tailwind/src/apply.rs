@@ -276,47 +276,62 @@ fn split_with_separators(params: &str) -> Vec<&str> {
     parts
 }
 
-/// The words of the params of `@apply`: the parts between the spaces that
-/// are not in parentheses, brackets, braces or strings. An empty part is
-/// not a word.
-fn top_level_words(params: &str) -> Vec<&str> {
+/// The words of the params of `@apply`: the parts between the spaces,
+/// as upstream has them. Only the arguments of a mixin (`--name(a, b)`)
+/// can have spaces.
+fn apply_words(params: &str) -> Vec<&str> {
     let mut words = Vec::new();
-    let mut depth = 0usize;
-    let mut quote: Option<char> = None;
-    let mut escaped = false;
-    let mut start = 0;
-    for (index, c) in params.char_indices() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        if c == '\\' {
-            escaped = true;
-            continue;
-        }
-        if let Some(q) = quote {
-            if c == q {
-                quote = None;
-            }
-            continue;
-        }
-        match c {
-            '"' | '\'' => quote = Some(c),
-            '(' | '[' | '{' => depth += 1,
-            ')' | ']' | '}' => depth = depth.saturating_sub(1),
-            _ if depth == 0 && is_js_whitespace(c) => {
-                if start < index {
-                    words.push(&params[start..index]);
-                }
-                start = index + c.len_utf8();
-            }
-            _ => {}
-        }
-    }
-    if start < params.len() {
-        words.push(&params[start..]);
+    let mut rest = params.trim_start_matches(is_js_whitespace);
+    while !rest.is_empty() {
+        let end = mixin_call_end(rest).unwrap_or_else(|| rest.find(is_js_whitespace).unwrap_or(rest.len()));
+        words.push(&rest[..end]);
+        rest = rest[end..].trim_start_matches(is_js_whitespace);
     }
     words
+}
+
+/// The end of the call of a mixin at the start of the text: `--name(…)`,
+/// and then a space or the end of the text. `None`: there is no such call.
+/// A bracket or a string with no end gives `None` too: the text is not a
+/// call, and upstream splits it at its spaces.
+fn mixin_call_end(text: &str) -> Option<usize> {
+    let name = text.strip_prefix("--")?;
+    let open = name.find(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_' || !c.is_ascii())).filter(|open| *open > 0)?;
+    if name.as_bytes()[open] != b'(' {
+        return None;
+    }
+    let mut closing: Vec<char> = Vec::new();
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
+    for (index, c) in text.char_indices().skip_while(|(index, _)| *index < open + 2) {
+        if escaped {
+            escaped = false;
+        } else if c == '\\' {
+            escaped = true;
+        } else if let Some(end) = quote {
+            if c == end {
+                quote = None;
+            }
+        } else {
+            match c {
+                '"' | '\'' => quote = Some(c),
+                '(' => closing.push(')'),
+                '[' => closing.push(']'),
+                '{' => closing.push('}'),
+                ')' | ']' | '}' => {
+                    if closing.pop() != Some(c) {
+                        return None;
+                    }
+                    if closing.is_empty() {
+                        let end = index + 1;
+                        return text[end..].chars().next().is_none_or(is_js_whitespace).then_some(end);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    None
 }
 
 /// `params.replace(/-\*$/, '')`: the root of the utility of an `@utility`.
@@ -636,10 +651,9 @@ fn apply(child: &AtRule, design_system: &DesignSystem, mut origins: Option<&mut 
         // A fix of this program (docs/COMPATIBILITY.md, "Fixes"): upstream
         // splits the params at each space, also in the arguments of a
         // mixin. Thus `@apply --m(a, b)` was a mixin `--m(a,` and a
-        // utility `b)`, and an error. Here the words are the parts at the
-        // spaces that are not in brackets, braces, parentheses or strings.
+        // utility `b)`, and an error. Here the call of a mixin is one word.
         // Where upstream gives no error, the result is the same.
-        let words = top_level_words(&child.params);
+        let words = apply_words(&child.params);
         let mixins: Vec<&str> = words.iter().copied().filter(|word| word.starts_with("--")).collect();
 
         // Only dashed identifiers: this is a CSS mixin, and it stays.
@@ -896,7 +910,31 @@ mod tests {
             run(".a { @apply one --m(a, b); }").unwrap_err().message,
             "You cannot use `@apply` with both mixins and utilities. Please move `@apply --m(a, b)` into a separate rule."
         );
-        assert_eq!(top_level_words("  one\t[a b]  (c d) 'e f' "), vec!["one", "[a b]", "(c d)", "'e f'"]);
+        assert_eq!(apply_words("  one\t[a b]  --m(c [d e] 'f )') --n "), vec!["one", "[a", "b]", "--m(c [d e] 'f )')", "--n"]);
+    }
+
+    #[test]
+    fn a_text_that_is_not_the_call_of_a_mixin_splits_at_each_space() {
+        // The errors of upstream, with its list of the mixins.
+        for (params, list) in [
+            ("--[scroll-mb-2 flex", "--[scroll-mb-2"),
+            ("--my-0[ flex", "--my-0["),
+            ("--m[a b]", "--m[a"),
+            ("--[(a b)", "--[(a"),
+            ("--(a b)", "--(a"),
+            ("--m(a b)c", "--m(a"),
+        ] {
+            assert_eq!(
+                run(&format!(".a {{ @apply {params}; }}")).map(|(css, _)| css).unwrap_err().message,
+                format!("You cannot use `@apply` with both mixins and utilities. Please move `@apply {list}` into a separate rule."),
+                "{params}"
+            );
+        }
+        // The parser of a stylesheet refuses these before `@apply`.
+        assert_eq!(apply_words("--m{a b}"), vec!["--m{a", "b}"]);
+        assert_eq!(apply_words("--m(a b"), vec!["--m(a", "b"]);
+        assert_eq!(apply_words("--m(a [b) c"), vec!["--m(a", "[b)", "c"]);
+        assert_eq!(apply_words("--m('a b)"), vec!["--m('a", "b)"]);
     }
 
     #[test]
