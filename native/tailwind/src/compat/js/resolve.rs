@@ -117,9 +117,6 @@ pub fn resolve(fs: &dyn ModuleLoader, name: &str, base: &str, kind: ResolveKind)
             _ => format!("Cannot find module '{name}'"),
         });
     };
-    if path.ends_with(".tsx") {
-        return Err(format!("Cannot load '{path}': a TypeScript module with JSX (.tsx) is not supported. Use a .ts file."));
-    }
     Ok(path)
 }
 
@@ -500,11 +497,12 @@ mod tests {
         assert_eq!(from("./theme.js", ResolveKind::Import).unwrap(), "/app/css/theme.ts");
         assert_eq!(from("./module.mjs", ResolveKind::Import).unwrap(), "/app/css/module.mts");
         assert_eq!(from("./common.cjs", ResolveKind::Require).unwrap(), "/app/css/common.cts");
-        assert!(from("./view.tsx", ResolveKind::Entry).unwrap_err().contains(".tsx"));
+        assert_eq!(from("./view.tsx", ResolveKind::Entry).unwrap(), "/app/css/view.tsx");
 
         assert_eq!(module_format(&fs, "/app/css/module.mts"), ModuleFormat::Esm);
         assert_eq!(module_format(&fs, "/app/css/common.cts"), ModuleFormat::CommonJs);
         assert_eq!(module_format(&fs, "/app/css/theme.ts"), ModuleFormat::Unknown);
+        assert_eq!(module_format(&fs, "/app/css/view.tsx"), ModuleFormat::Unknown);
     }
 
     #[test]

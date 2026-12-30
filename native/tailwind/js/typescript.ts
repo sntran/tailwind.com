@@ -12,7 +12,7 @@ type Strip = (source: string, file: string) => string
 let strip: Strip | null = null
 
 export function isTypeScript(file: string): boolean {
-  return /\.[cm]?ts$/.test(file)
+  return /\.(?:[cm]?ts|tsx)$/.test(file)
 }
 
 export function stripTypes(source: string, file: string): string {

@@ -172,7 +172,11 @@ for them.
   `tests/upstream/tools/build-compat-bundle.mjs` for one version.
 
 - `native/tailwind/assets/typescript.js` (the TypeScript transform of
-  Sucrase, with `native/tailwind/js/typescript-entry.ts`) and
+  Sucrase, with `native/tailwind/js/typescript-entry.ts`),
+  `native/tailwind/assets/node.js` (the modules `crypto`, `events`,
+  `stream`, `string_decoder` and `zlib` of Node.js, from
+  `native/tailwind/js/node-entry.ts` and the packages
+  `readable-stream`, `string_decoder`, `pako` and `@noble/hashes`) and
   `native/tailwind/assets/plugins/` (`@tailwindcss/forms`,
   `@tailwindcss/typography`, `@tailwindcss/aspect-ratio`, each one with
   its dependencies) come from the packages of

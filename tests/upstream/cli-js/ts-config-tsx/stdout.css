@@ -1,0 +1,15 @@
+/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
+@layer theme, base, components, utilities;
+@layer utilities {
+  .size-chip {
+    width: 8px;
+    height: 4px;
+  }
+  .p-gutter {
+    padding: 13px;
+  }
+  .text-brand {
+    color: #0d9488;
+  }
+}
+

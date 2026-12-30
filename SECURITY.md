@@ -54,6 +54,11 @@ sandbox for code that you do not trust. The rules:
   arguments. A value that the JavaScript reads can go into the CSS.
   Do not run the program with a secret in its environment on a project
   that you do not trust.
+- **The random values of `crypto` are not for secret keys.** The host
+  makes the bytes of `randomBytes`, `randomUUID` and `getRandomValues`
+  with SipHash and a key of 128 bits from the operating system. This is
+  good for a name or a salt. The hashes are JavaScript code, and their
+  time can depend on the data.
 - **No clock for timers.** `setTimeout` runs its function after the
   current job, with no delay. A plugin cannot make the program wait.
 - It can use the CPU with no end, and memory until the limit of the
@@ -66,8 +71,10 @@ filter in front of such a function.
 The file has JavaScript of other projects, which runs in the same
 engine: the plugin layer of Tailwind CSS, the plugins
 `@tailwindcss/forms`, `@tailwindcss/typography` and
-`@tailwindcss/aspect-ratio`, and the TypeScript transform of Sucrase
-(only for a TypeScript module). [`NOTICE`](NOTICE) names their versions.
+`@tailwindcss/aspect-ratio`, the TypeScript transform of Sucrase (only
+for a TypeScript module), and the packages `readable-stream`, `pako` and
+`@noble/hashes` (only for a module that loads `crypto`, `events`,
+`stream`, `string_decoder` or `zlib`). [`NOTICE`](NOTICE) names their versions.
 
 A stylesheet with no `@plugin` and no `@config` runs no code of the
 project, and the program does not start the engine. The download

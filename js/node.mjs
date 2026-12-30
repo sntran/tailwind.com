@@ -64,7 +64,7 @@ function assetReader(wasm) {
   return (name) => {
     if (!cache.has(name)) {
       const file =
-        name === 'compat' ? 'compat.js' : name === 'typescript' ? 'typescript.js' : name.startsWith('plugin:@tailwindcss/') ? `plugins/${name.slice('plugin:@tailwindcss/'.length)}.js` : null;
+        name === 'compat' ? 'compat.js' : name === 'typescript' ? 'typescript.js' : name === 'node' ? 'node.js' : name.startsWith('plugin:@tailwindcss/') ? `plugins/${name.slice('plugin:@tailwindcss/'.length)}.js` : null;
       let text;
       for (const dir of file ? dirs : []) {
         try {

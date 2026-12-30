@@ -43,6 +43,7 @@ const LOCAL = {
   'tailwind-browser.wasm': () => new URL('../runtime/tailwind-browser.wasm', import.meta.url),
   'compat.js': () => new URL('../runtime/compat.js', import.meta.url),
   'typescript.js': () => new URL('../runtime/typescript.js', import.meta.url),
+  'node.js': () => new URL('../runtime/node.js', import.meta.url),
   'plugins/forms.js': () => new URL('../runtime/plugins/forms.js', import.meta.url),
   'plugins/typography.js': () => new URL('../runtime/plugins/typography.js', import.meta.url),
   'plugins/aspect-ratio.js': () => new URL('../runtime/plugins/aspect-ratio.js', import.meta.url),
@@ -108,7 +109,9 @@ async function assets(runtime, input, files) {
   if (!/@(?:plugin|config)\b/.test(all)) return {};
   const names = { compat: 'compat.js' };
   // An ES module or a TypeScript file becomes CommonJS with Sucrase.
-  if (Object.keys(files).some((name) => /\.[cm]?[jt]s$/.test(name))) names.typescript = 'typescript.js';
+  if (Object.keys(files).some((name) => /\.(?:[cm]?[jt]s|tsx)$/.test(name))) names.typescript = 'typescript.js';
+  // The larger modules of Node.js, when the name of one is in a file.
+  if (/['"](?:node:)?(?:crypto|events|stream|stream\/promises|string_decoder|zlib)['"]|\bcreateReadStream\b/.test(all)) names.node = 'node.js';
   for (const plugin of PLUGINS) {
     if (all.includes(plugin)) names[`plugin:${plugin}`] = `plugins/${plugin.slice('@tailwindcss/'.length)}.js`;
   }

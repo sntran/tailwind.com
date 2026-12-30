@@ -1,0 +1,30 @@
+/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
+@layer theme, base, components, utilities;
+@layer utilities {
+  .step-1 {
+    order: 1;
+  }
+  .step-2 {
+    order: 2;
+  }
+  .step-3 {
+    order: 3;
+  }
+  .packed {
+    mask-image: url("data:image/svg+xml,%3Csvg/%3E");
+    display: inline-block;
+  }
+  .icon-a {
+    width: 1.5rem;
+  }
+  .icon-b {
+    width: 2rem;
+  }
+  .hash-file {
+    content: "fbf944b79bd8634e";
+  }
+  .hash-text {
+    content: "Np4pWetJRQM4shJ0j3fY3tdIR7s=";
+  }
+}
+

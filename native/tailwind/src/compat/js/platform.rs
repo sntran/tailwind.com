@@ -14,6 +14,12 @@ use std::cell::RefCell;
 #[cfg(not(tw_host_js))]
 const TYPESCRIPT_JS: &str = include_str!("../../../assets/typescript.js");
 
+/// The larger modules of Node.js: `crypto`, `events`, `stream`, `zlib`
+/// and `string_decoder`. The engine evaluates the file when a module of
+/// the project loads one of them (see `js/node-lazy.ts`).
+#[cfg(not(tw_host_js))]
+const NODE_JS: &str = include_str!("../../../assets/node.js");
+
 /// The plugins that the standalone program of Tailwind CSS has in its
 /// file, each one as one CommonJS file (see `js/modules.ts`).
 #[cfg(not(tw_host_js))]
@@ -36,6 +42,9 @@ pub(crate) fn asset(name: &str) -> Option<&'static str> {
     if name == "typescript" {
         return Some(TYPESCRIPT_JS);
     }
+    if name == "node" {
+        return Some(NODE_JS);
+    }
     let plugin = name.strip_prefix("plugin:")?;
     PLUGINS.iter().find(|(id, _)| *id == plugin).map(|(_, source)| *source)
 }
@@ -52,6 +61,18 @@ pub(crate) fn base64(bytes: &[u8]) -> String {
         text.push(if chunk.len() > 2 { TABLE[(b[2] & 63) as usize] as char } else { '=' });
     }
     text
+}
+
+/// Random bytes for the module `crypto`. The key of `RandomState` comes
+/// from the operating system, and SipHash with this key gives the bytes.
+/// This needs no other function of the libc: a native NIF object can use
+/// only the ones that `beam.com` has. The key has 128 bits. This is good
+/// for a name or a salt, and it is not a generator for secret keys
+/// (`SECURITY.md`).
+fn random_bytes(size: usize) -> Vec<u8> {
+    use std::hash::BuildHasher;
+    let state = std::hash::RandomState::new();
+    (0u64..).flat_map(|counter| state.hash_one(counter).to_le_bytes()).take(size).collect()
 }
 
 pub(crate) fn to_error(error: JsError) -> Error {
@@ -82,7 +103,7 @@ pub(crate) fn done(value: Value) -> HostResult {
 }
 
 /// The names of the shared host operations.
-const OPERATIONS: [&str; 13] = [
+const OPERATIONS: [&str; 14] = [
     "module.resolve",
     "module.read",
     "fs.readFile",
@@ -96,6 +117,7 @@ const OPERATIONS: [&str; 13] = [
     "error.causes",
     "cwd",
     "version",
+    "random",
 ];
 
 /// The engine and the file system of one runtime, for the shared host
@@ -221,6 +243,10 @@ impl Platform<'_> {
             }
             "cwd" => done(json!(self.loader.cwd())),
             "version" => done(json!(self.version)),
+            "random" => {
+                let size = arg.as_u64().and_then(|size| usize::try_from(size).ok()).ok_or("The host operation needs a size.")?;
+                done(json!(base64(&random_bytes(size))))
+            }
 
             _ => Err(format!("The host has no operation `{op}`.")),
         }

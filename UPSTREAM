@@ -16,3 +16,8 @@ STANDALONE_ASPECT_RATIO=0.4.2
 STANDALONE_LINUX_X64_SHA256=e47695cee3f0d90623a91f3939b08bdee610eb5ad99340adff9d4145b284d6cc
 # The TypeScript transform (native/tailwind/assets/typescript.js).
 SUCRASE_VERSION=3.35.1
+# The larger modules of Node.js (native/tailwind/assets/node.js).
+READABLE_STREAM_VERSION=4.8.0
+STRING_DECODER_VERSION=1.4.0
+PAKO_VERSION=2.2.0
+NOBLE_HASHES_VERSION=1.8.2

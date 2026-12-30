@@ -10,8 +10,8 @@
 // - JavaScript calls the program with `__host(op, text)`, through the
 //   exports tw_host_call and tw_host_release.
 // - The JavaScript files of the program (the plugin layer, the TypeScript
-//   transform and the three plugins of the standalone program) are not in
-//   tailwind.wasm: `asset` gives them.
+//   transform, the larger modules of Node.js and the three plugins of the
+//   standalone program) are not in tailwind.wasm: `asset` gives them.
 // - A browser cannot import a file that is only in memory: an ES module
 //   becomes CommonJS with the `imports` transform of Sucrase.
 // - The plugin layer waits for its promises in `tw_js_call_async`, the
@@ -32,7 +32,7 @@ export function needsEngine(module) {
 // The engine of one run: { imports, dispose }. `imports` are the imports
 // of the module "tailwind_js". `exports` gives the exports of the instance
 // (after it is made). `asset(name)` gives a JavaScript file of the program
-// by its name ("compat", "typescript", "plugin:@tailwindcss/typography"),
+// by its name ("compat", "typescript", "node", "plugin:@tailwindcss/typography"),
 // or undefined. options.realm makes a realm: { global, dispose } (default:
 // a hidden <iframe> of the page). The program ends with proc_exit and does
 // not free its engines: `dispose` removes their realms after the run.
@@ -144,7 +144,7 @@ export function createEngine(exports, asset = () => undefined, options = {}) {
     // CommonJS: `import.meta` becomes an object of the file.
     function commonJs(file, result) {
       let { format, source } = result;
-      const typescript = /\.[cm]?ts$/.test(file);
+      const typescript = /\.(?:[cm]?ts|tsx)$/.test(file);
       let esm = format === 'esm';
       if (!esm && format !== 'json' && (format === 'unknown' || typescript)) {
         try {

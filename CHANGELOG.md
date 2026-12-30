@@ -8,6 +8,25 @@ also names its version of Tailwind CSS (see `UPSTREAM`).
 
 ## Unreleased
 
+### Added
+
+- The modules `crypto`, `events`, `stream` (with `stream/promises`),
+  `string_decoder` and `zlib` of Node.js for the JavaScript of `@plugin`
+  and `@config`, and the global `crypto`. `crypto` has the hashes, HMAC,
+  the key derivation and the random values, and no ciphers and keys.
+  `zlib` has deflate and gzip, and no Brotli. See
+  `docs/COMPATIBILITY.md`, "JavaScript modules".
+- `fs.createReadStream`, and the functions of `Buffer` for numbers
+  (`readUInt32LE`, `writeDoubleBE`, ...).
+- A `.tsx` file as a config or a plugin: it loses its types, as a `.ts`
+  file. JSX in it is a syntax error, as with the npm program of Tailwind
+  CSS.
+
+### Changed
+
+- An exception in a function of `process.nextTick` or `queueMicrotask`
+  stops the build, as in Node.js. It was lost.
+
 ### Fixed
 
 - On Windows on ARM64, the program could stop with a panic of `rayon`

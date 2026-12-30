@@ -3,6 +3,7 @@ import { denied } from './denied'
 import { base64Decode } from './encoding'
 import { host } from './host'
 import { Buffer, fromBytes } from './node-buffer'
+import { nodeModule } from './node-lazy'
 import { resolve } from './node-path'
 import { fileURLToPath, URL } from './node-url'
 
@@ -268,9 +269,10 @@ for (let name of WRITES) {
   fs[`${name}Sync`] = denied(`fs.${name}Sync`, 'write')
   promises[name] = denied(`fs.promises.${name}`, 'write')
 }
-for (let name of ['createWriteStream', 'createReadStream', 'watch', 'watchFile', 'openAsBlob']) {
-  fs[name] = denied(`fs.${name}`, name === 'createWriteStream' ? 'write' : 'write')
+for (let name of ['createWriteStream', 'watch', 'watchFile', 'openAsBlob']) {
+  fs[name] = denied(`fs.${name}`, 'write')
 }
+fs.createReadStream = (path: unknown, options?: unknown) => new (nodeModule('ReadStream'))(path, options)
 fs.default = fs
 promises.default = promises
 

@@ -80,6 +80,22 @@ native/tailwind/assets/typescript.js)
   (licenses/jridgewell.txt).
   https://github.com/alangpierce/sucrase
 
+readable-stream 4.8.0 with string_decoder 1.4.0, safe-buffer 5.2.1,
+abort-controller 3.0.0 and event-target-shim 5.0.1, pako 2.2.0, and
+@noble/hashes 1.8.2 (the modules stream, zlib and crypto of Node.js for
+the configs and plugins, in native/tailwind/assets/node.js)
+  Copyright Node.js contributors; Copyright Joyent, Inc. and other Node
+  contributors; Copyright (c) Feross Aboukhadijeh; Copyright (c) 2017
+  Toru Nagashima; Copyright (C) 2014-2017 by Vitaly Puzrin and Andrei
+  Tuputcyn; Copyright (c) 2022 Paul Miller.
+  MIT License (licenses/node-modules.txt). pako has code of zlib:
+  Copyright (C) 1995-2013 Jean-loup Gailly and Mark Adler. zlib License
+  (licenses/node-modules.txt).
+  https://github.com/nodejs/readable-stream
+  https://github.com/nodejs/string_decoder
+  https://github.com/nodeca/pako
+  https://github.com/paulmillr/noble-hashes
+
 Cosmopolitan Libc 4.0.2 (the C runtime of the APE file)
   Copyright 2020 Justine Alexandra Roberts Tunney.
   ISC License (licenses/cosmopolitan.txt). Cosmopolitan also links code

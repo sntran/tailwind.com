@@ -11,6 +11,7 @@ native/tailwind/        the compiler and the command line program (Rust)
   assets/*.css          the stylesheets of Tailwind CSS, in the program
   assets/compat.js      the plugin layer of Tailwind CSS, in the program (generated)
   assets/typescript.js  the TypeScript transform, in the program (generated)
+  assets/node.js        the larger modules of Node.js, in the program (generated)
   assets/plugins/       the three plugins of the standalone program of Tailwind CSS (generated)
   c_src/                the entry in C, the calls of Rust for Cosmopolitan, the file events
   c_src/quickjs/, js.c  QuickJS, and its API for Rust
@@ -235,7 +236,7 @@ for the text that the host gives, and `tw_host_call` and
   realms of a run at its end.
 - The JavaScript files of the program are not in the program: the npm
   package has them in `runtime/` (`compat.js`, `typescript.js`,
-  `plugins/`). `js/browser.mjs` downloads the ones that a build needs,
+  `node.js`, `plugins/`). `js/browser.mjs` downloads the ones that a build needs,
   while the program compiles, and `js/node.mjs` reads each one when the
   program asks.
   The program evaluates an empty `tailwindcss/compat.js`, and the host
@@ -393,12 +394,24 @@ The modules of the program are in the bundle:
 | `url`, `URL`, `URLSearchParams` | `js/node-url.ts` |
 | `os`, `assert`, `module`, `process` | `js/node-os.ts`, `js/node-assert.ts`, `js/modules.ts`, `js/globals.ts` |
 | `timers`, `setTimeout`, `setInterval`, `setImmediate` | `js/timers.ts` |
+| `events` | `js/node-events.ts`, in `assets/node.js` |
+| `stream`, `stream/promises`, `string_decoder` | The packages `readable-stream` and `string_decoder`, with `js/node-stream.ts`, in `assets/node.js` |
+| `zlib` | `js/node-zlib.ts` with the package `pako`, in `assets/node.js` |
+| `crypto` | `js/node-crypto.ts` with the package `@noble/hashes`, in `assets/node.js`. The random bytes come from the host. |
+| `fs.createReadStream` | `js/node-read-stream.ts`, in `assets/node.js` |
 | `child_process`, `http`, `net`, ... | `js/denied.ts`: each function throws the error of its rule. |
 
 `tests/node_api.rs` runs one file of cases
 (`tests/fixtures/node_api_cases.cjs`) in the engine, and compares each
 value with the record of the same file in Node.js 22
 (`tests/upstream/tools/gen-node-api.mjs`).
+
+The larger modules are in one file of their own, `assets/node.js`
+(205 KB, from `js/node-entry.ts`). `js/node-lazy.ts` gets it from the
+host (`__host('asset', 'node')`) and evaluates it when a module of the
+project loads one of them for the first time. A build with none of them
+does not read the file. The first use adds about 26 ms on Linux
+x86_64.
 
 The library has no file access. The caller of `compile` gives a
 `ModuleLoader` (`compat/module_loader.rs`: read a file as text or as
@@ -412,7 +425,7 @@ dependency: the watch makes a new compiler when it changes.
 
 ### TypeScript
 
-A TypeScript module (`.ts`, `.mts`, `.cts`) must lose its types before
+A TypeScript module (`.ts`, `.tsx`, `.mts`, `.cts`) must lose its types before
 the engine can run it. Upstream uses Node.js or Bun, and then jiti.
 Two ways were built and measured for this program (Linux x86_64, the
 release profile of the workspace: `opt-level = "s"`, fat LTO, strip):

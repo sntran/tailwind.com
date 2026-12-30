@@ -223,3 +223,39 @@ fn process_has_the_platform_and_the_arguments_of_the_loader() {
     assert_eq!(value[4], "\n");
     assert_eq!(value[5], "linux");
 }
+
+#[test]
+fn an_error_that_no_code_catches_stops_the_build() {
+    // Node.js stops for each of these.
+    for (code, message) in [
+        ("const Emitter = require('events')\nprocess.nextTick(() => new Emitter().emit('error', new Error('no listener')))", "no listener"),
+        ("queueMicrotask(() => { throw new Error('in a job') })", "in a job"),
+        ("require('fs').createReadStream('/app/css/nope.txt')", "ENOENT: no such file or directory, open '/app/css/nope.txt'"),
+    ] {
+        let loader = MemoryLoader::new(&[("/app/css/main.cjs", &format!("{code}\nmodule.exports = () => {{}}\n") as &str)]);
+        let options = CompileOptions { base: "/app/css".into(), test_mode: true, module_loader: Some(Rc::new(loader)), ..Default::default() };
+        let error = compile("@plugin './main.cjs';", options).err().unwrap_or_else(|| panic!("no error for {code}"));
+        assert_eq!(error.message, message);
+    }
+}
+
+#[test]
+fn a_part_of_a_module_that_is_not_there_is_an_error_at_its_call() {
+    for (call, message) in [
+        ("require('crypto').createCipheriv('aes-256-gcm', 'k', 'i')", "crypto.createCipheriv is not available: this program has no ciphers, signatures and keys."),
+        ("crypto.subtle.sign('HMAC', null, null)", "crypto.subtle.sign is not available: this program has no ciphers, signatures and keys."),
+        ("require('zlib').brotliCompressSync('a')", "zlib.brotliCompressSync is not available: this program has no Brotli."),
+        ("require('node:zlib').createZstdDecompress()", "zlib.createZstdDecompress is not available: this program has no Zstandard."),
+        ("require('stream').Readable.toWeb(null)", "stream.Readable.toWeb is not available: this program has no web streams."),
+    ] {
+        assert_eq!(denied(call), (message.to_string(), "ERR_FEATURE_UNAVAILABLE_ON_PLATFORM".to_string()));
+    }
+}
+
+#[test]
+fn the_random_bytes_are_different_and_have_no_pattern() {
+    let value = eval("(() => { let { randomBytes } = require('crypto'); let bytes = randomBytes(65536); let counts = new Array(256).fill(0); for (let byte of bytes) counts[byte]++; return [Math.min(...counts), Math.max(...counts), new Set(Array.from({ length: 500 }, () => randomBytes(8).toString('hex'))).size] })()");
+    // Each byte is there about 256 times (the standard deviation is 16).
+    assert!(value[0].as_u64().unwrap() > 140 && value[1].as_u64().unwrap() < 380, "{value}");
+    assert_eq!(value[2], 500);
+}

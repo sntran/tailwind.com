@@ -190,10 +190,11 @@ test('runWasm() runs the plugins of the program for a browser in the JavaScript 
   fs.writeFileSync(path.join(dir, 'index.html'), '<p class="prose ring-x">');
   // An ES module that imports a file: it becomes CommonJS.
   fs.writeFileSync(path.join(dir, 'plugin.mjs'), "import { width } from './width.mjs';\nexport default ({ addUtilities }) => addUtilities({ '.ring-x': { 'outline-width': width } });\n");
-  fs.writeFileSync(path.join(dir, 'width.mjs'), "export const width = '3px';\n");
+  // The module `crypto` is in a file of its own (runtime/node.js).
+  fs.writeFileSync(path.join(dir, 'width.mjs'), "import { createHash, randomBytes } from 'node:crypto';\nif (randomBytes(4).length !== 4) throw new Error('no random bytes');\nexport const width = `${createHash('sha256').update('a').digest('hex')[2]}px`;\n");
   const input = '@import "tailwindcss";\n@plugin "@tailwindcss/typography";\n@plugin "./plugin.mjs";\n';
   const result = await runWasm(['-i', '-'], { cwd: dir, wasm: browserWasm, input, env: { NO_COLOR: '1' } });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /\.prose \{/);
-  assert.match(result.stdout, /\.ring-x \{\n    outline-width: 3px;/);
+  assert.match(result.stdout, /\.ring-x \{\n    outline-width: 9px;/);
 });

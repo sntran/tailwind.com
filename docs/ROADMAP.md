@@ -6,11 +6,11 @@ The sequence is by value for a Phoenix project.
    work with QuickJS and the plugin layer of Tailwind CSS, also with
    TypeScript modules, the three plugins of the standalone program, and
    a part of Node.js (`Buffer`, `URL`, timers, `fs`, `os`, `url`,
-   `util`, `assert`, `module`). What is not there: the modules `crypto`,
-   `stream`, `events` and `zlib`, the module `tailwindcss` itself for a
-   config that imports a value from it (the script engine has it),
-   TypeScript files with JSX or decorators, and an interrupt for a
-   plugin that does not end.
+   `util`, `assert`, `module`, `crypto`, `events`, `stream`, `zlib`).
+   What is not there: the module `tailwindcss` itself for a config that
+   imports a value from it in a project with no `node_modules` (the
+   script engine has it), decorators, and an interrupt for a plugin that
+   does not end.
 2. **`tailwind.wasm` in the BEAM**: run the compiler in the WebAssembly
    runtime of BEAM.com, so a Phoenix app on Cloudflare Workers or in a
    browser can build its CSS.

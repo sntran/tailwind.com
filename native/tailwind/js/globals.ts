@@ -6,9 +6,10 @@ import { denied } from './denied'
 import { base64Decode, base64Encode, TextDecoder, TextEncoder } from './encoding'
 import { host } from './host'
 import { Buffer } from './node-buffer'
+import { nodeModule } from './node-lazy'
 import { URL, URLSearchParams } from './node-url'
 import { format, inspect } from './node-util'
-import { install as installTimers } from './timers'
+import { install as installTimers, runJob } from './timers'
 
 // `console.log` writes to the standard output, as in Node.js: a line of a
 // plugin comes before the CSS. `console.warn` and `console.error` write to
@@ -98,7 +99,7 @@ let process: any = {
   uptime: () => 0,
   memoryUsage: () => ({ rss: 0, heapTotal: 0, heapUsed: 0, external: 0, arrayBuffers: 0 }),
   nextTick: (fn: Function, ...args: unknown[]) => {
-    Promise.resolve().then(() => fn(...args))
+    runJob(() => fn(...args))
   },
   emitWarning: (warning: unknown, type?: unknown) => {
     let name = typeof type === 'string' ? type : warning instanceof Error ? warning.name : 'Warning'
@@ -119,6 +120,10 @@ global.URLSearchParams = URLSearchParams
 global.TextEncoder = TextEncoder
 global.TextDecoder = TextDecoder
 installTimers(global)
+// A browser has its own `crypto`.
+if (!('crypto' in global)) {
+  Object.defineProperty(global, 'crypto', { get: () => nodeModule('crypto').webcrypto, configurable: true, enumerable: true })
+}
 
 for (let name of ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource']) {
   global[name] = denied(name, 'network')

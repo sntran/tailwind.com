@@ -78,6 +78,11 @@ check() {
     expect native/tailwind/assets/plugins/typography.js "@tailwindcss/typography $STANDALONE_TYPOGRAPHY "
     expect native/tailwind/assets/plugins/aspect-ratio.js "@tailwindcss/aspect-ratio $STANDALONE_ASPECT_RATIO "
     expect native/tailwind/assets/typescript.js "sucrase $SUCRASE_VERSION"
+    # The larger modules of Node.js.
+    for package in "readable-stream $READABLE_STREAM_VERSION" "string_decoder $STRING_DECODER_VERSION" "pako $PAKO_VERSION" "@noble/hashes $NOBLE_HASHES_VERSION"; do
+        expect tests/upstream/tools/package.json "\"${package% *}\": \"${package#* }\""
+        expect native/tailwind/assets/node.js "$package"
+    done
     # The packages have one version of their own.
     p=$(sed -n 's/^  "version": "\([^"]*\)",$/\1/p' package.json)
     expect mix.exs "@version \"$p\""
@@ -242,7 +247,7 @@ apply() {
     node $tools/gen-property-order.mjs "$clone" native/tailwind/src/property_order.rs
     node $tools/gen-default-theme.mjs "$clone" native/tailwind/src/compat/default_theme.rs
     # make-all.sh, below, also makes the JavaScript files of the program
-    # (native/tailwind/assets/compat.js, typescript.js and plugins/) and
+    # (native/tailwind/assets/compat.js, typescript.js, node.js and plugins/) and
     # the plugin records.
 
     log "The record of the official compiler (this takes some minutes)"

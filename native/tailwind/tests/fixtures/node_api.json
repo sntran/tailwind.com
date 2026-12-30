@@ -1,5 +1,5 @@
 {
- "node": "v22.23.4",
+ "node": "v22.23.5",
  "results": {
   "Buffer.from utf8": [
    104,
@@ -957,6 +957,12 @@
    true,
    true,
    true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
    false,
    false
   ],
@@ -985,6 +991,921 @@
   "require of a missing module": [
    "MODULE_NOT_FOUND",
    "Cannot find module 'this-package-is-not-there'"
+  ],
+  "Buffer read numbers": [
+   255,
+   -1,
+   513,
+   65534,
+   -257,
+   -2,
+   4244504319,
+   16909060,
+   -50462977,
+   -66052,
+   84281096,
+   "17940646550795321087",
+   "-283686952306184",
+   2.387939260590663e-38,
+   5.447603722011605e-270,
+   131844,
+   7722435347202,
+   -259,
+   -5514788471041
+  ],
+  "Buffer write numbers": [
+   [
+    1,
+    2,
+    4,
+    6,
+    10,
+    14,
+    22,
+    30,
+    34,
+    42,
+    45,
+    50
+   ],
+   "ffff01020201feffffffdeadbeef0100000000000000fffffffffffffffe0000c03fbfb999999999999a123456fdffffffff"
+  ],
+  "Buffer number errors": [
+   {
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 0. Received 1"
+   },
+   {
+    "name": "RangeError",
+    "code": "ERR_BUFFER_OUT_OF_BOUNDS",
+    "message": "Attempt to access memory outside buffer bounds"
+   },
+   {
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"offset\" is out of range. It must be an integer. Received 1.5"
+   },
+   {
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"value\" is out of range. It must be >= 0 and <= 255. Received 256"
+   },
+   {
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"value\" is out of range. It must be >= -32768 and <= 32767. Received -40000"
+   },
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"offset\" argument must be of type number. Received type string ('1')"
+   }
+  ],
+  "events exports": [
+   true,
+   "once",
+   "function",
+   10,
+   false,
+   "Symbol(events.errorMonitor)",
+   "Symbol(nodejs.rejection)"
+  ],
+  "EventEmitter emit": [
+   true,
+   true,
+   false,
+   [
+    "first",
+    [
+     true,
+     1,
+     2
+    ],
+    [
+     "once",
+     1
+    ],
+    "first",
+    [
+     true,
+     3
+    ]
+   ]
+  ],
+  "EventEmitter changes in emit": [
+   "a",
+   "b",
+   "a",
+   "c"
+  ],
+  "EventEmitter listeners": [
+   3,
+   2,
+   [
+    true,
+    false,
+    true
+   ],
+   false,
+   true,
+   [
+    "a",
+    "Symbol(s)"
+   ],
+   3,
+   3
+  ],
+  "EventEmitter newListener and removeListener": [
+   [
+    [
+     "new",
+     "removeListener",
+     ""
+    ],
+    [
+     "new",
+     "a",
+     "f"
+    ],
+    [
+     "new",
+     "a",
+     "g"
+    ],
+    [
+     "remove",
+     "a",
+     "bound onceWrapper"
+    ],
+    [
+     "remove",
+     "a",
+     "f"
+    ],
+    [
+     "remove",
+     "newListener",
+     ""
+    ]
+   ],
+   []
+  ],
+  "EventEmitter errors": [
+   {
+    "name": "TypeError",
+    "code": "[undefined]",
+    "message": "bad"
+   },
+   {
+    "name": "Error",
+    "code": "ERR_UNHANDLED_ERROR",
+    "message": "Unhandled error. ({ a: 1 })"
+   },
+   {
+    "name": "Error",
+    "code": "ERR_UNHANDLED_ERROR",
+    "message": "Unhandled error. (undefined)"
+   },
+   {
+    "name": "Error",
+    "code": "[undefined]",
+    "message": "seen"
+   },
+   [
+    "seen"
+   ],
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"listener\" argument must be of type function. Received type number (5)"
+   },
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"listener\" argument must be of type function. Received undefined"
+   },
+   {
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"setMaxListeners\" is out of range. It must be >= 0. Received -1"
+   },
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"setMaxListeners\" argument must be of type number. Received type string ('a')"
+   }
+  ],
+  "EventEmitter old style": [
+   1,
+   true,
+   [
+    "_events",
+    "_eventsCount",
+    "_maxListeners"
+   ]
+  ],
+  "EventEmitter max listeners": [
+   10,
+   5,
+   5
+  ],
+  "events.once": [
+   [
+    1,
+    2
+   ],
+   {
+    "name": "Error",
+    "code": "[undefined]",
+    "message": "no"
+   },
+   []
+  ],
+  "events.on": [
+   [
+    1
+   ],
+   [
+    2,
+    3
+   ]
+  ],
+  "events captureRejections": "late",
+  "StringDecoder": [
+   [
+    "",
+    "",
+    "€",
+    "",
+    "",
+    "",
+    "𝄞",
+    "a"
+   ],
+   "�",
+   "",
+   "YWJj",
+   "a"
+  ],
+  "stream exports": [
+   true,
+   "function",
+   "function",
+   65536,
+   16,
+   true,
+   true
+  ],
+  "Readable events": [
+   [
+    [
+     "resume",
+     null
+    ],
+    [
+     "data",
+     "ab"
+    ],
+    [
+     "data",
+     "cd"
+    ],
+    [
+     "end",
+     null
+    ],
+    [
+     "close",
+     null
+    ]
+   ],
+   true,
+   true
+  ],
+  "Readable for await": [
+   [
+    "a",
+    "b",
+    3
+   ],
+   "€"
+  ],
+  "Readable read and unshift": [
+   "ab",
+   "Xcd",
+   2,
+   "ef",
+   null
+  ],
+  "Readable operators": [
+   [
+    20,
+    40
+   ],
+   6,
+   [
+    1,
+    2
+   ],
+   true
+  ],
+  "Writable": [
+   [
+    true,
+    false
+   ],
+   [
+    [
+     "ab",
+     "utf8"
+    ],
+    [
+     "cd",
+     "latin1"
+    ],
+    "drain",
+    [
+     "e",
+     "utf8"
+    ],
+    "final"
+   ],
+   true
+  ],
+  "Writable cork and writev": [
+   [
+    "a",
+    "b"
+   ]
+  ],
+  "Writable errors": [
+   {
+    "name": "Error",
+    "code": "[undefined]",
+    "message": "no space"
+   },
+   true,
+   [
+    "ERR_STREAM_WRITE_AFTER_END",
+    "write after end"
+   ],
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"chunk\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received type number (5)"
+   },
+   {
+    "name": "TypeError",
+    "code": "ERR_STREAM_NULL_VALUES",
+    "message": "May not write null values to stream"
+   }
+  ],
+  "Transform and pipeline": [
+   [
+    "<AB!>"
+   ],
+   {
+    "name": "RangeError",
+    "code": "[undefined]",
+    "message": "stop"
+   }
+  ],
+  "stream pipe and callbacks": [
+   [
+    null,
+    "xy"
+   ],
+   [
+    "ERR_STREAM_PREMATURE_CLOSE",
+    "Premature close"
+   ]
+  ],
+  "Duplex": [
+   "ping",
+   "pong",
+   "q."
+  ],
+  "Writable and Readable with other views": [
+   [
+    [
+     true,
+     4,
+     "buffer"
+    ],
+    [
+     true,
+     3,
+     "buffer"
+    ]
+   ],
+   "The \"chunk\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received type number (5)"
+  ],
+  "stream old style": [
+   0,
+   1,
+   2
+  ],
+  "fs.createReadStream": [
+   "Text with é, € and 𝄞.\n",
+   [
+    "787420",
+    "776974",
+    "68"
+   ],
+   {
+    "name": "Error",
+    "code": "ENOENT",
+    "message": "ENOENT: no such file or directory, open '<dir>/nope.txt'"
+   }
+  ],
+  "fs.createReadStream to a hash": "2ab04ee7fd4e783e4495b4d85ecb506fd53d73385e3d7494bfb1bded02aacbf5",
+  "crypto hashes": {
+   "md5": [
+    "d41d8cd98f00b204e9800998ecf8427e",
+    "a8527e12b1a67246eca0be2f38506da4",
+    "cabe45dcc9ae5b66ba86600cca6b8ba8"
+   ],
+   "sha1": [
+    "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "5509d2523e8f9c4d218ac2b1e62ce33af7217369",
+    "291e9a6c66994949b57ba5e650361e98fc36b1ba"
+   ],
+   "sha224": [
+    "d14a028c2a3a2bc9476102bb288234c415a2b01f828ea62ac5b3e42f",
+    "de99cd0d2132f99e6581239d7c9fe71fc36e78b0da42f60050587503",
+    "4e8f0ce90b64661a2b5e84be6d93a7d9b76871062f1814433d04a03d"
+   ],
+   "sha256": [
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "60c94eb007cab617fb517fe63d3c6f0251ac70ecf2a0ee185488c197c57b743e",
+    "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3"
+   ],
+   "sha384": [
+    "38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b",
+    "60dbd49be786ad7622925a4add82167b884e27a367a1cd31eea02745750534b7d367593daa7fcc33ef51737d810765d0",
+    "f54480689c6b0b11d0303285d9a81b21a93bca6ba5a1b4472765dca4da45ee328082d469c650cd3b61b16d3266ab8ced"
+   ],
+   "sha512": [
+    "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e",
+    "46d3b13a6e53f1a51baa63cb3bf12c066945d2f06fe4f370beb74df5ea2c22cb483b380ab4e15fee4f3e2a12961daf14b75fd85eef9bf91397f489e6165ff1bd",
+    "67ba5535a46e3f86dbfbed8cbbaf0125c76ed549ff8b0b9e03e0c88cf90fa634fa7b12b47d77b694de488ace8d9a65967dc96df599727d3292a8d9d447709c97"
+   ],
+   "sha512-224": [
+    "6ed0dd02806fa89e25de060c19d3ac86cabb87d6a0ddd05c333b84f4",
+    "3cde9ef9c1e468b314e8404306e06dcc53320bb8c1c0b2a55cb018a8",
+    "ffdfa284ae9e562222e2a37cd683823f7e669f3636477701f4ce9abe"
+   ],
+   "sha512-256": [
+    "c672b8d1ef56ed28ab87c3622c5114069bdd3ad7b8f9737498d0c01ecef0967a",
+    "4bf1cfb2b01d86f55fd0e7556e591ac1ba6f7f23e6651d6545190adb791dcf41",
+    "40eb4a70d4d69815407a9e272f0101cd67e3d11262a4a0bfc087712749c7fb53"
+   ],
+   "sha3-224": [
+    "6b4e03423667dbb73b6e15454f0eb1abd4597f9a1b078e3f5b5a6bc7",
+    "ce899a03311673f8771fa6f4b595f41da0cd80fdd3cf23ccfe5807f9",
+    "2461344b84416db8fe01c2a4966fea019590c231dd5724c1bfc26745"
+   ],
+   "sha3-256": [
+    "a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a",
+    "6e9ffca09d85cdc796fff1cafdcb5f3d68dfa263392e7d989d357c2401411ac9",
+    "8f3934e6f7a15698fe0f396b95d8c4440929a8fa6eae140171c068b4549fbf81"
+   ],
+   "sha3-384": [
+    "0c63a75b845e4f7d01107d852e4c2485c51a50aaaa94fc61995e71bbee983a2ac3713831264adb47fb6bd1e058d5f004",
+    "6e8ec22b240d42410f96ba9b6b0745e1d07a3686d478d761ad28349c1ad37d848d56f58c10fc0c0f60fa4fd00132ab9e",
+    "ccf4495ff20b4b33a1cc1917f9f0fe0fcb5e3d08e542cf4d4a90dd950b748e7e1cc07d2f3b36d62dd240724417cdd81b"
+   ],
+   "sha3-512": [
+    "a69f73cca23a9ac5c8b567dc185a756e97c982164fe25859e0d1dcc1475c80a615b2123af1f5f94c11e3e9402c3ac558f500199d95b6d3e301758586281dcd26",
+    "94a1a7339975f668cb2558ca9a832f3a3293f2566487eaf282adbd18e1f7976031be0e8ffc1a1ad0538e54fa90d2727410e44eeda84a970f95f7b90f9520aaa7",
+    "ac7e95cc95aa7f24aaa95e040ca0c79b39cd9cc84a10abb84ddd8dd5e4b45cf96543aaa70d0ef99fbf8d2769639981ee1fd0b0276f4756b9d504d0b7de19b700"
+   ],
+   "ripemd160": [
+    "9c1185a5c5e9fc54612808977ee8f548b2258d31",
+    "b1ab9b45efa81dc2466b66fa97a1ffd4d94f08c7",
+    "aa69deee9a8922e92f8105e007f76110f381e9cf"
+   ],
+   "blake2b512": [
+    "786a02f742015903c6c6fd852552d272912f4740e15847618a86e217f71f5419d25e1031afee585313896444934eb04b903a685b1448b755d56f701afe9be2ce",
+    "a1e66c332f955f748844298381f7f678f6f119f8b1250ba1b51e52bea049eca8a98801a290a2098733c45143de11d599f8eb47fb3be35f7a845e7ec32ad183a4",
+    "d6a69459fe93fc6b9537ed4336e5099e0dcca3e97290a412500ed7a0daffb03d80cf3650a20e0591f748e10c3c534945ee83d5f2c9722f1a68d98b8c01af23fd"
+   ],
+   "blake2s256": [
+    "69217a3079908094e11121d042354a7c1f55b6482ca1a51e1b250dfd1ed0eef9",
+    "548a380f826dc2be108775d0688ed3be6e557dd5cb8fc70516f484dc1493a2c2",
+    "a4691c2bf852334ece63c024234338fc6c150bdf04fa3f6e0e4c5209b326438d"
+   ],
+   "shake128": [
+    "7f9c2ba4e88f827d616045507605853e",
+    "fc467d90c9688edfefd2ffbd4f6c0f0f",
+    "c340a5d49d81d4dcf3e6fa3387202b9b"
+   ],
+   "shake256": [
+    "46b9dd2b0ba88d13233b3feb743eeb243fcd52ea62b81b82b50c27646ed5762f",
+    "e886ed2f3d5bd17858aa3c28e824eb306d30892b9bdc441e9a6b26133be1e1f6",
+    "e262331ad290c96ab1c0fa045470244b415ba6696a934d60f2999b8e92aaa24e"
+   ],
+   "SHA256": [
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "60c94eb007cab617fb517fe63d3c6f0251ac70ecf2a0ee185488c197c57b743e",
+    "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3"
+   ],
+   "RSA-SHA1": [
+    "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "5509d2523e8f9c4d218ac2b1e62ce33af7217369",
+    "291e9a6c66994949b57ba5e650361e98fc36b1ba"
+   ],
+   "RSA-SHA512/256": [
+    "c672b8d1ef56ed28ab87c3622c5114069bdd3ad7b8f9737498d0c01ecef0967a",
+    "4bf1cfb2b01d86f55fd0e7556e591ac1ba6f7f23e6651d6545190adb791dcf41",
+    "40eb4a70d4d69815407a9e272f0101cd67e3d11262a4a0bfc087712749c7fb53"
+   ],
+   "sha-512/256": [
+    "c672b8d1ef56ed28ab87c3622c5114069bdd3ad7b8f9737498d0c01ecef0967a",
+    "4bf1cfb2b01d86f55fd0e7556e591ac1ba6f7f23e6651d6545190adb791dcf41",
+    "40eb4a70d4d69815407a9e272f0101cd67e3d11262a4a0bfc087712749c7fb53"
+   ],
+   "sha256WithRSAEncryption": [
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "60c94eb007cab617fb517fe63d3c6f0251ac70ecf2a0ee185488c197c57b743e",
+    "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3"
+   ],
+   "rmd160": [
+    "9c1185a5c5e9fc54612808977ee8f548b2258d31",
+    "b1ab9b45efa81dc2466b66fa97a1ffd4d94f08c7",
+    "aa69deee9a8922e92f8105e007f76110f381e9cf"
+   ]
+  },
+  "crypto.createHash update and digest": [
+   "CFUb8f8gUUdOfcm9nivjwM2H9OQ=",
+   "1MW_SCTrfYTX6GpbebGOXYzu6Y0",
+   true,
+   16,
+   214005177
+  ],
+  "crypto.createHash options and errors": [
+   "85c8de88d2",
+   {
+    "name": "Error",
+    "code": "[undefined]",
+    "message": "Digest method not supported"
+   },
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"algorithm\" argument must be of type string. Received undefined"
+   },
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"data\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received type number (5)"
+   },
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"data\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received undefined"
+   },
+   {
+    "name": "Error",
+    "code": "ERR_CRYPTO_HASH_FINALIZED",
+    "message": "Digest already called"
+   },
+   {
+    "name": "Error",
+    "code": "ERR_CRYPTO_HASH_FINALIZED",
+    "message": "Digest already called"
+   },
+   {
+    "name": "Error",
+    "code": "ERR_OSSL_EVP_NOT_XOF_OR_INVALID_LENGTH",
+    "message": "error:030000B2:digital envelope routines::not XOF or invalid length"
+   }
+  ],
+  "crypto.createHash as a stream": "187ef4436122d1cc2f40dc2b92f0eba0",
+  "crypto.createHmac": [
+   "9d5c73ef85594d34ec4438b7c97e51d8",
+   "104152c5bfdca07bc633eebd46199f0255c9f49d",
+   "5031fe3d989c6d1537a013fa6e739da23463fdaec3b70137d828e36ace221bd0",
+   "3c5953a18f7303ec653ba170ae334fafa08e3846f2efe317b87efce82376253cb52a8c31ddcde5a3a2eee183c2b34cb91f85e64ddbc325f7692b199473579c58",
+   "b102a8999ec7667682d13c250db75c1fe88632bc807d915ecb7599375c2a393a",
+   "1DuxfX35oIjHV8Gk3ld4LuIKUTDxK/hdwLbrDOq881o=",
+   "b613679a0814d9ec772f95d778c35fc5ff1697c493715653c6c712144292c5ad",
+   "",
+   {
+    "name": "TypeError",
+    "code": "ERR_CRYPTO_INVALID_DIGEST",
+    "message": "Invalid digest: nope"
+   }
+  ],
+  "crypto.hash": [
+   "a9993e364706816aba3e25717850c26c9cd0d89d",
+   "kAFQmDzST7DWlj99KOF/cg==",
+   true
+  ],
+  "crypto random": [
+   true,
+   16,
+   false,
+   0,
+   1001,
+   "00000000",
+   8,
+   [
+    3,
+    4,
+    5,
+    6
+   ],
+   0,
+   true,
+   false,
+   4,
+   true,
+   "string",
+   3
+  ],
+  "crypto random with a callback": [
+   5,
+   0,
+   3
+  ],
+  "crypto random errors": [
+   {
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"size\" is out of range. It must be >= 0 && <= 2147483647. Received -1"
+   },
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"size\" argument must be of type number. Received type string ('a')"
+   },
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"size\" argument must be of type number. Received undefined"
+   },
+   {
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"max\" is out of range. It must be greater than the value of \"min\" (5). Received 1"
+   },
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"max\" argument must be a safe integer. Received type number (1.5)"
+   },
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"buf\" argument must be an instance of ArrayBuffer or ArrayBufferView. Received type string ('a')"
+   },
+   "TypeMismatchError",
+   "The requested length exceeds 65,536 bytes"
+  ],
+  "crypto.timingSafeEqual": [
+   true,
+   false,
+   {
+    "name": "RangeError",
+    "code": "ERR_CRYPTO_TIMING_SAFE_EQUAL_LENGTH",
+    "message": "Input buffers must have the same byte length"
+   },
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"buf1\" argument must be an instance of ArrayBuffer, Buffer, TypedArray, or DataView."
+   }
+  ],
+  "crypto key derivation": [
+   "07e6997180cf7f12904f04100d405d34888fdf62af6d506a0ecc23b196fe99d8675294ec5aa7944b",
+   "843c87e7eda3ee2f64a61c8d1f997842651ddad0",
+   "042407b552be345a",
+   "9ca0d662557439e3b83365f2da4626d35da195c6d9d1779f09838cf9e408966ece99106e2585ace6f083",
+   "75943de5532eb6487899f817fdd2384f3257392cbaa1808e369d0403f72de9ba",
+   "f876178f94837d87",
+   {
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"iterations\" is out of range. It must be >= 1 && <= 2147483647. Received 0"
+   },
+   {
+    "name": "TypeError",
+    "code": "ERR_CRYPTO_INVALID_DIGEST",
+    "message": "Invalid digest: x"
+   },
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"digest\" argument must be of type string. Received undefined"
+   },
+   {
+    "name": "RangeError",
+    "code": "ERR_CRYPTO_INVALID_SCRYPT_PARAMS",
+    "message": "Invalid scrypt params"
+   },
+   {
+    "name": "RangeError",
+    "code": "ERR_CRYPTO_INVALID_KEYLEN",
+    "message": "Invalid key length"
+   }
+  ],
+  "crypto.subtle.digest": [
+   "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+   "86f7e437faa5a7fce15d1ddcb9eaeaea377667b8"
+  ],
+  "zlib round trips": [
+   [
+    [
+     true,
+     true,
+     true
+    ],
+    [
+     true,
+     true,
+     true
+    ],
+    [
+     true,
+     true,
+     true
+    ],
+    [
+     true,
+     true,
+     true
+    ]
+   ],
+   [
+    [
+     true,
+     true,
+     true
+    ],
+    [
+     true,
+     true,
+     true
+    ],
+    [
+     true,
+     true,
+     true
+    ],
+    [
+     true,
+     true,
+     true
+    ]
+   ],
+   [
+    [
+     true,
+     true,
+     true
+    ],
+    [
+     true,
+     true,
+     true
+    ],
+    [
+     true,
+     true,
+     true
+    ],
+    [
+     true,
+     true,
+     true
+    ]
+   ]
+  ],
+  "zlib options": [
+   "abcabc",
+   111,
+   "abcabc",
+   "dictionary",
+   "dictionary",
+   "x",
+   "parti",
+   "1f8b0800000000000003",
+   "789c4b040000620062"
+  ],
+  "zlib data of Node.js": [
+   "data from the zlib of Node.js, data from Node.js",
+   "one two",
+   "one",
+   "one"
+  ],
+  "zlib errors": [
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received type number (5)"
+   },
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received undefined"
+   },
+   {
+    "name": "Error",
+    "code": "Z_DATA_ERROR",
+    "message": "incorrect header check"
+   },
+   {
+    "name": "Error",
+    "code": "Z_BUF_ERROR",
+    "message": "unexpected end of file"
+   },
+   {
+    "name": "Error",
+    "code": "Z_BUF_ERROR",
+    "message": "unexpected end of file"
+   },
+   {
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"options.level\" is out of range. It must be >= -1 and <= 9. Received 99"
+   },
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"options.level\" property must be of type number. Received type string ('x')"
+   },
+   {
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"options.chunkSize\" is out of range. It must be >= 64. Received 1"
+   },
+   {
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"options.windowBits\" is out of range. It must be >= 9 and <= 15. Received 1"
+   },
+   {
+    "name": "Error",
+    "code": "Z_NEED_DICT",
+    "message": "Missing dictionary"
+   },
+   {
+    "name": "RangeError",
+    "code": "ERR_BUFFER_TOO_LARGE",
+    "message": "Cannot create a Buffer larger than 5 bytes"
+   },
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"options.dictionary\" property must be an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received type string ('a')"
+   },
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"callback\" argument must be of type function. Received undefined"
+   },
+   {
+    "name": "Error",
+    "code": "Z_DATA_ERROR",
+    "message": "invalid block type"
+   },
+   -3
+  ],
+  "zlib with a callback": [
+   "text",
+   {
+    "name": "Error",
+    "code": "Z_DATA_ERROR",
+    "message": "incorrect header check"
+   }
+  ],
+  "zlib streams": [
+   true,
+   260000,
+   {
+    "name": "Error",
+    "code": "Z_DATA_ERROR",
+    "message": "incorrect header check"
+   },
+   true
+  ],
+  "zlib flush": [
+   "now",
+   "later"
+  ],
+  "zlib.crc32 and codes": [
+   907060870,
+   907060870,
+   {
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"data\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received type number (5)"
+   },
+   -3,
+   "Z_DATA_ERROR",
+   9
   ]
  },
  "resolution": {

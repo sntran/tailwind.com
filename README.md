@@ -312,7 +312,7 @@ expects the same text, byte for byte:
 | The command `canonicalize`: each call of the unit tests of the official code, and the official program on 400 random lists (4.3.5, 4.3.4 and 4.3.2) | 1,914 calls, 13 projects |
 | The official command line program on projects with JavaScript and TypeScript plugins and configs (daisyUI, heroicons, `@tailwindcss/typography`, `@tailwindcss/forms`, two Phoenix projects) | 100 projects |
 | The `compile` calls of the unit tests of Tailwind CSS that load a JavaScript plugin or config | 296 calls |
-| Node.js 22 for the parts of Node.js that a plugin gets (`Buffer`, `URL`, timers, `fs`, `util`, ...), and for the files that `require` and `import` find | 124 values, 160 questions |
+| Node.js 22 for the parts of Node.js that a plugin gets (`Buffer`, `URL`, timers, `fs`, `util`, ...), and for the files that `require` and `import` find | 174 values, 160 questions |
 
 The second command of the official program, `canonicalize`, is also
 there, with the same options and the same output:
@@ -386,7 +386,8 @@ JavaScript of Tailwind CSS itself (`addBase`, `addUtilities`,
   with no `node_modules`.
 - A module gets a part of Node.js: `Buffer`, `URL`, `TextEncoder`,
   `setTimeout`, `structuredClone`, `process.env`, and the modules `fs`
-  (reads only), `path`, `os`, `url`, `util`, `assert` and `module`.
+  (reads only), `path`, `os`, `url`, `util`, `assert`, `module`,
+  `crypto`, `events`, `stream` and `zlib`.
 - A module cannot write files, start a process, or open a network
   connection: such a call throws an error that names the rule (see
   [`SECURITY.md`](SECURITY.md)).
@@ -394,12 +395,13 @@ JavaScript of Tailwind CSS itself (`addBase`, `addUtilities`,
 
 What does not work:
 
-- **The other modules of Node.js** (`crypto`, `stream`, `events`,
-  `zlib`, ...), `Intl` and `Temporal`. A plugin that needs them at load
-  time gives an error.
-- **A TypeScript file with JSX** (`.tsx`), and decorators.
+- **The other modules of Node.js** (`vm`, `readline`, ...), `Intl` and
+  `Temporal`. A plugin that needs them at load time gives an error. The
+  ciphers and keys of `crypto`, and Brotli of `zlib`, give an error at
+  the call.
+- **JSX and decorators** in a TypeScript file.
 - **`import "tailwindcss"` for a value** in a config (the full compiler
-  as a JavaScript module). `import type { Config } from "tailwindcss"`
+  as a JavaScript module), when `node_modules` does not have the package. `import type { Config } from "tailwindcss"`
   works: a type import has no JavaScript.
 
 See [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) for all the

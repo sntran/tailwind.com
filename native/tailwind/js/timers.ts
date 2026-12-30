@@ -58,6 +58,27 @@ function clear(timer: unknown) {
   timers.delete(typeof timer === 'object' ? (timer as Timeout).id : Number(timer))
 }
 
+// Run `fn` as a job, after the current code. When `fn` throws, the error
+// goes to a timer, and so it stops the build: Node.js stops too for an
+// error that no code can catch.
+export function runJob(fn: () => unknown) {
+  Promise.resolve()
+    .then(() => {
+      fn()
+    })
+    .catch((error) => {
+      let timer = add(
+        () => {
+          throw error
+        },
+        1,
+        [],
+        false,
+      )
+      timers.get(timer.id)!.time = now
+    })
+}
+
 // Run the next timer. The result is false when there is no timer.
 export function runTimer(): boolean {
   let next: Timer | null = null
@@ -122,9 +143,7 @@ export function install(global: any) {
   global.clearTimeout = clear
   global.clearInterval = clear
   global.clearImmediate = clear
-  global.queueMicrotask ??= (fn: Function) => {
-    Promise.resolve().then(() => fn())
-  }
+  global.queueMicrotask ??= (fn: () => unknown) => runJob(fn)
   global.__tw_run_timer = runTimer
 }
 

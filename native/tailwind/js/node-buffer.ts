@@ -93,6 +93,10 @@ export class Buffer extends Uint8Array {
     return buffer
   }
 
+  static allocUnsafeSlow(size: number): Buffer {
+    return Buffer.allocUnsafe(size)
+  }
+
   static allocUnsafe(size: number): Buffer {
     return wrap(new Uint8Array(size))
   }
@@ -227,8 +231,101 @@ export class Buffer extends Uint8Array {
     return part.length
   }
 
-  readUInt8(offset = 0): number {
-    return this[offset]
+}
+
+function rangeError(name: string, range: string, value: unknown): never {
+  let error: any = new RangeError(`The value of "${name}" is out of range. It must be ${range}. Received ${typeof value === 'bigint' ? `${value}n` : String(value)}`)
+  error.code = 'ERR_OUT_OF_RANGE'
+  throw error
+}
+
+function checkOffset(offset: unknown, size: number, length: number) {
+  if (typeof offset !== 'number') {
+    let error: any = new TypeError(`The "offset" argument must be of type number. Received ${offset === null ? 'null' : `type ${typeof offset} (${typeof offset === 'string' ? `'${offset}'` : String(offset)})`}`)
+    error.code = 'ERR_INVALID_ARG_TYPE'
+    throw error
+  }
+  if (!Number.isInteger(offset)) rangeError('offset', 'an integer', offset)
+  if (length < size) {
+    let error: any = new RangeError('Attempt to access memory outside buffer bounds')
+    error.code = 'ERR_BUFFER_OUT_OF_BOUNDS'
+    throw error
+  }
+  if (offset < 0 || offset > length - size) rangeError('offset', `>= 0 and <= ${length - size}`, offset)
+}
+
+function viewOf(buffer: Uint8Array): any {
+  return new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength)
+}
+
+// The functions for numbers: `readUInt32LE`, `writeDoubleBE` and the
+// others, with the names of `DataView`.
+function method(name: string, value: Function) {
+  let names = name.includes('UInt') ? [name, name.replace('UInt', 'Uint')] : [name]
+  for (let key of names) Object.defineProperty(Buffer.prototype, key, { value, writable: true, configurable: true })
+}
+for (let [name, type, size] of [
+  ['UInt8', 'Uint8', 1],
+  ['Int8', 'Int8', 1],
+  ['UInt16', 'Uint16', 2],
+  ['Int16', 'Int16', 2],
+  ['UInt32', 'Uint32', 4],
+  ['Int32', 'Int32', 4],
+  ['BigUInt64', 'BigUint64', 8],
+  ['BigInt64', 'BigInt64', 8],
+  ['Float', 'Float32', 4],
+  ['Double', 'Float64', 8],
+] as [string, string, number][]) {
+  let big = name.startsWith('Big')
+  let one: any = big ? 1n : 1
+  let bits: any = big ? 64n : size * 8
+  let two: any = big ? 2n : 2
+  let signed = !name.includes('UInt')
+  let min: any = signed ? -(two ** (bits - one)) : big ? 0n : 0
+  let max: any = two ** (signed ? bits - one : bits) - one
+  let whole = !type.startsWith('Float')
+  for (let order of size === 1 ? [''] : ['LE', 'BE']) {
+    method(`read${name}${order}`, function (this: Buffer, offset = 0) {
+      checkOffset(offset, size, this.length)
+      return viewOf(this)[`get${type}`](offset, order === 'LE')
+    })
+    method(`write${name}${order}`, function (this: Buffer, value: any, offset = 0) {
+      if (!big) value = +value
+      if (whole && (value > max || value < min)) {
+        let suffix = big ? 'n' : ''
+        // The text of Node.js for a large range.
+        let power = Number(bits)
+        let range = size > 4 ? (signed ? `>= -(2${suffix} ** ${power - 1}${suffix}) and < 2${suffix} ** ${power - 1}${suffix}` : `>= 0${suffix} and < 2${suffix} ** ${power}${suffix}`) : `>= ${min} and <= ${max}`
+        rangeError('value', range, typeof value === 'bigint' || Math.abs(value) > 2 ** 32 ? String(value).replace(/\B(?=(\d{3})+$)/g, '_') + suffix : value)
+      }
+      checkOffset(offset, size, this.length)
+      viewOf(this)[`set${type}`](offset, value, order === 'LE')
+      return offset + size
+    })
+  }
+}
+
+// `readUIntBE(offset, length)` and the others: 1 to 6 bytes.
+for (let signed of [false, true]) {
+  for (let order of ['LE', 'BE']) {
+    let name = `${signed ? 'Int' : 'UInt'}${order}`
+    method(`read${name}`, function (this: Buffer, offset: number, length: number) {
+      if (!(length >= 1 && length <= 6)) rangeError('byteLength', '>= 1 and <= 6', length)
+      checkOffset(offset, length, this.length)
+      let value = 0
+      for (let i = 0; i < length; i++) value = value * 256 + this[order === 'BE' ? offset + i : offset + length - 1 - i]
+      return signed && value >= 2 ** (length * 8 - 1) ? value - 2 ** (length * 8) : value
+    })
+    method(`write${name}`, function (this: Buffer, value: number, offset: number, length: number) {
+      if (!(length >= 1 && length <= 6)) rangeError('byteLength', '>= 1 and <= 6', length)
+      checkOffset(offset, length, this.length)
+      let rest = value < 0 ? value + 2 ** (length * 8) : value
+      for (let i = 0; i < length; i++) {
+        this[order === 'LE' ? offset + i : offset + length - 1 - i] = rest % 256
+        rest = Math.floor(rest / 256)
+      }
+      return offset + length
+    })
   }
 }
 

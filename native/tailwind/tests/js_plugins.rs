@@ -150,8 +150,8 @@ fn a_plugin_cannot_write_files_and_has_no_other_modules() {
     // A module for the network loads, and each of its functions throws.
     let network = error(&format!("{HEAD}@plugin './plugin.js';"), &[("/app/css/plugin.js", "const http = require('http')\nmodule.exports = () => { http.get('http://example.com/') }")]);
     assert_eq!(network.message, "http.get is not permitted: the JavaScript of a plugin or config has no network access.");
-    let missing = error(&format!("{HEAD}@plugin './plugin.js';"), &[("/app/css/plugin.js", "require('crypto')\nmodule.exports = () => {}")]);
-    assert_eq!(missing.message, "Cannot find module 'crypto'\nRequire stack:\n- /app/css/plugin.js");
+    let missing = error(&format!("{HEAD}@plugin './plugin.js';"), &[("/app/css/plugin.js", "require('vm')\nmodule.exports = () => {}")]);
+    assert_eq!(missing.message, "Cannot find module 'vm'\nRequire stack:\n- /app/css/plugin.js");
     let process = error(&format!("{HEAD}@plugin './plugin.js';"), &[("/app/css/plugin.js", "require('child_process').execSync('ls')")]);
     assert_eq!(process.message, "child_process.execSync is not permitted: the JavaScript of a plugin or config cannot start a process.");
 }
@@ -187,13 +187,22 @@ fn a_config_file() {
 }
 
 #[test]
+fn a_tsx_file_loses_its_types() {
+    let config = "import type { Config } from 'tailwindcss'\nimport { gutter } from './gutter.tsx'\nconst sizes: Record<string, string> = { gutter: gutter<string>('13px') }\nexport default { theme: { extend: { spacing: sizes } } } satisfies Config\n";
+    let files = [("/app/css/tailwind.config.tsx", config), ("/app/css/gutter.tsx", "export function gutter<T>(value: T): T { return value as T }\n")];
+    assert_eq!(build(&format!("{HEAD}@config './tailwind.config.tsx';"), &files, &["p-gutter"]), ".p-gutter {\n  padding: 13px;\n}\n");
+}
+
+#[test]
 fn the_errors_of_the_loader() {
     let css = format!("{HEAD}@plugin './plugin.js';");
     assert_eq!(error(&css, &[]).message, "Can't resolve './plugin.js' in '/app/css'");
     assert_eq!(error(&format!("{HEAD}@plugin 'some-package';"), &[]).message, "Can't resolve 'some-package' in '/app/css'");
 
-    let typescript = error(&format!("{HEAD}@config './view.tsx';"), &[("/app/css/view.tsx", "export default {}")]);
-    assert_eq!(typescript.message, "Cannot load '/app/css/view.tsx': a TypeScript module with JSX (.tsx) is not supported. Use a .ts file.");
+    // A `.tsx` file loses its types. JSX in it is a syntax error, as with
+    // the npm program of Tailwind CSS.
+    let jsx = error(&format!("{HEAD}@config './view.tsx';"), &[("/app/css/view.tsx", "export const view = <p>text</p>\nexport default {}")]);
+    assert_eq!(jsx.name.as_ref(), "SyntaxError", "{}", jsx.message);
 
     let thrown = error(&css, &[("/app/css/plugin.js", "throw new TypeError('bad module')")]);
     assert_eq!((thrown.message.as_str(), thrown.name.as_ref()), ("bad module", "TypeError"));

@@ -252,12 +252,12 @@ and 30 lists of random candidates of `classes.jsonl.gz` (the seed is `20260405`)
 
 Cases for the official CLI with JavaScript plugins and JavaScript configs (`@plugin` and `@config`).
 The layout of a case is the same as in `cli/`: `project/`, `args.txt`, `stdout.css`, `exit.txt` and, for an error, `stderr.txt`.
-There are 100 cases. Each project is small. A project does not use files outside its `project/` directory.
+There are 103 cases. Each project is small. A project does not use files outside its `project/` directory.
 The only exception is the module `tailwindcss` (`tailwindcss/plugin`, `tailwindcss/colors`, `tailwindcss/defaultTheme`):
 the program that runs the case gives these modules.
 
 The plugin files and the config files that are part of this repository use only these modules:
-`tailwindcss/plugin`, `tailwindcss/colors`, `tailwindcss/defaultTheme`, and relative files (JavaScript files and one JSON file).
+`tailwindcss/plugin`, `tailwindcss/colors`, `tailwindcss/defaultTheme`, and relative files (JavaScript files and one JSON file). Only `plugin-node-modules` uses the modules of Node.js.
 The third-party files are not changed. They also use `fs` (`readdirSync`, `readFileSync`), `path` (`join`, `basename`), `__dirname`,
 `util` (`util.deprecate`), `console.log`, `atob`, `encodeURIComponent` and `decodeURIComponent`.
 
@@ -313,6 +313,7 @@ Plugin API cases (`@plugin` with a local file):
 | `plugin-theme-function` | `theme()` in a plugin: dot paths, bracket paths, a default value, opacity modifiers, tuples, and CSS theme variables. |
 | `plugin-config-function` | `config()` in a plugin, with a `@config` file. |
 | `plugin-esm` | ES modules: `.mjs` files, ESM syntax in a `.js` file, a relative `import`, a plain function as the default export. |
+| `plugin-node-modules` | The modules `crypto`, `events`, `fs`, `stream`, `string_decoder`, `url` and `zlib` of Node.js, in an ES module and in a CommonJS module. |
 | `plugin-plain-function` | Plain functions with no `plugin()` wrapper (`.js` and `.cjs`), `require` of a local file, and the object form (`handler` and `config`). |
 | `plugin-with-options` | `plugin.withOptions` with `@plugin "./x.js" { ... }` options. One plugin file loads two times. A plugin with no options. |
 | `plugin-options-types` | The types of the `@plugin` option values: string, quoted string, number, boolean, `null`, lists, functions. |
@@ -359,6 +360,7 @@ TypeScript cases (`@config` and `@plugin` with TypeScript files; the official pr
 | Case | Content |
 | --- | --- |
 | `ts-config` | `tailwind.config.ts` in the ESM style: `import type { Config } from 'tailwindcss'`, an interface, type aliases, `satisfies`, `as const`, generics, an enum and a `const enum`, type annotations, an old type assertion (`<const>`). It imports a `.ts` plugin (a class with parameter properties, an abstract class, `declare`, `plugin.withOptions<T>`) and a `.ts` file with type exports, with no extension in the import. |
+| `ts-config-tsx` | `.tsx` files with types and no JSX: a config, a file that it imports, and a plugin with an enum. |
 | `ts-plugin` | `@plugin` with `.ts`, `.mts` and `.cts` files: a `namespace` with values, an assertion function, an enum with computed members, `import x = require()` and `export =`, `import.meta.filename`, `@plugin` options, and an import of a `.ts` file by the name `./lib/rules.js`. |
 | `ts-config-commonjs` | `tailwind.config.ts` in the CommonJS style: `require` (also of a `.ts` file) and `module.exports`, with types. |
 | `ts-from-js` | A JavaScript config (`.js`, ESM) that imports a `.ts` file and a `.mts` file, and a `.cjs` plugin that loads a `.cts` file with `require`. |
@@ -495,7 +497,7 @@ and their versions from `pnpm-lock.yaml`, and stops when `tools/package.json` ha
 
 ## The records of Node.js
 
-`native/tailwind/tests/fixtures/node_api.json` records Node.js 22, and not Tailwind CSS: the values of 124 cases for the parts of Node.js that the
+`native/tailwind/tests/fixtures/node_api.json` records Node.js 22, and not Tailwind CSS: the values of 174 cases for the parts of Node.js that the
 program gives to a plugin (`native/tailwind/tests/fixtures/node_api_cases.cjs`), and the files that `require.resolve` and `import.meta.resolve`
 find for 80 names in a tree of packages (the tree is in the record).
 

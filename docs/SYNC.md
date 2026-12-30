@@ -127,6 +127,10 @@ command of step 1.
   After a change, run `npm install` there and
   `build-plugin-bundles.mjs`, and then the cases of
   `tests/upstream/cli-js` with a name that starts with `ts-`.
+- **readable-stream, pako and @noble/hashes** (the modules `stream`,
+  `zlib` and `crypto` of Node.js): their versions in `UPSTREAM` and in
+  `tests/upstream/tools/package.json`. After a change, run `npm install`
+  there and `build-plugin-bundles.mjs`, and then `tests/node_api.rs`.
 - **Cosmopolitan**: `COSMOCC_VERSION` and its SHA-256 in
   `scripts/cosmo.sh`, and `COSMOCC_VERSION` in the workflow. The version
   is a release of

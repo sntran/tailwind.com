@@ -70,7 +70,8 @@ const assets = {
 `,
   // A plugin with no extension, which imports a file with a path.
   '/assets/plugins/ring.js': "const { width } = require('./width')\nmodule.exports = function ({ addUtilities }) { addUtilities({ '.ring-brand': { 'outline-width': width } }) }\n",
-  '/assets/plugins/width.js': "module.exports = { width: '3px' }\n",
+  // The module `crypto` is in a file of its own (runtime/node.js).
+  '/assets/plugins/width.js': "const crypto = require('crypto')\nif (crypto.randomBytes(4).length !== 4) throw new Error('no random bytes')\nmodule.exports = { width: `${crypto.createHash('md5').update('abc').digest().readUInt8(4) >> 4}px` }\n",
   // A file of a <style> with a path, from the page /docs/style.html.
   '/docs/extra.css': '.extra-check { color: rgb(7, 8, 9); }\n',
   '/assets/components.css': '.card { @apply rounded-lg p-6 shadow-md; }\n',
@@ -183,7 +184,7 @@ function packageFile(url) {
     if (file === '/runtime/tailwind.wasm') return [fs.readFileSync(opts.wasm), types['.wasm']]
     if (file === '/runtime/tailwind-browser.wasm') return [fs.readFileSync(browserWasm), types['.wasm']]
     // The JavaScript files of the program for its engine (js/engine.mjs).
-    const found = file.match(/^\/runtime\/((?:compat|typescript|plugins\/[a-z-]+)\.js)$/)
+    const found = file.match(/^\/runtime\/((?:compat|typescript|node|plugins\/[a-z-]+)\.js)$/)
     if (found) return [fs.readFileSync(path.join(root, 'native/tailwind/assets', found[1])), types['.js']]
   }
   return null

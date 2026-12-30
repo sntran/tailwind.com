@@ -30,13 +30,13 @@ cp "$wasm" "$out/tailwind.wasm"
 # The program for a browser (the condition "browser" of package.json): no
 # optimizer and no JavaScript engine. Its plugins run in the JavaScript
 # engine of the browser (js/engine.mjs), with the JavaScript files of the
-# program: the plugin layer, the TypeScript transform and the three
-# plugins of the standalone program.
+# program: the plugin layer, the TypeScript transform, the larger modules
+# of Node.js and the three plugins of the standalone program.
 cp "$(dirname "$wasm")/tailwind-browser.wasm" "$out/tailwind-browser.wasm"
 assets=$root/native/tailwind/assets
 rm -rf "$out/plugins"
 mkdir -p "$out/plugins"
-cp "$assets/compat.js" "$assets/typescript.js" "$out/"
+cp "$assets/compat.js" "$assets/typescript.js" "$assets/node.js" "$out/"
 cp "$assets"/plugins/*.js "$out/plugins/"
 printf '{"version": "%s", "tag": "%s", "tailwindcss": "%s", "sha256": "%s"}\n' \
     "$version" "$tag" "$TAILWINDCSS_VERSION" "$sha" > "$out/release.json"

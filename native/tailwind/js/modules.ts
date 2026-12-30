@@ -15,8 +15,8 @@
 // `type`, the file is CommonJS, unless it has a syntax error as CommonJS
 // (`import` or `export`): then it is ESM.
 //
-// A TypeScript file (`.ts`, `.mts`, `.cts`) loses its types first
-// (`typescript.ts`). `.mts` is ESM, `.cts` is CommonJS, and `.ts` is
+// A TypeScript file (`.ts`, `.tsx`, `.mts`, `.cts`) loses its types first
+// (`typescript.ts`). `.mts` is ESM, `.cts` is CommonJS, and `.ts` and `.tsx` are
 // CommonJS unless it has the syntax of an ES module.
 //
 // The three plugins that the standalone program of Tailwind CSS has in
@@ -27,6 +27,7 @@ import { host } from './host'
 import assert from './node-assert'
 import buffer from './node-buffer'
 import fs, { promises as fsPromises } from './node-fs'
+import { nodeModule } from './node-lazy'
 import os from './node-os'
 import path, { dirname } from './node-path'
 import url, { fileURLToPath, pathToFileURL, URL } from './node-url'
@@ -63,6 +64,12 @@ const BUILTIN: Record<string, () => any> = {
   url: () => url,
   util: () => util,
   'util/types': () => utilTypes,
+}
+
+// The modules of `assets/node.js`: the engine reads that file at the first
+// use of one of them.
+for (let name of ['crypto', 'events', 'stream', 'stream/promises', 'string_decoder', 'zlib']) {
+  BUILTIN[name] = () => nodeModule(name)
 }
 
 // The modules of Node.js for a process or for the network: they load, and

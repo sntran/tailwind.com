@@ -25,7 +25,7 @@ bug, except the items of "Known differences".
 | The source locations of the parser for these stylesheets, and the position in the message of 23 syntax errors | the same |
 | The official command line program with `--map` on 29 projects (the map in the output and in a file, `--minify`, `--optimize`, imports, stdin, a JavaScript plugin and a JavaScript config, errors): the output and the map file | 29 of 29 the same, with the native program, with `tailwind.com` and with `tailwind.wasm`, on Linux. The test replaces the path of the project in the maps. |
 | The official command line program on 100 projects with JavaScript plugins and configs: the plugin API, config files, TypeScript configs and plugins (5 projects), `@tailwindcss/typography`, `@tailwindcss/forms`, `@tailwindcss/aspect-ratio` (from `node_modules`, and the copies in the program with no `node_modules`), `tailwindcss-animate`, `@tailwindcss/container-queries`, daisyUI, a Phoenix 1.8.5 project and a Phoenix 1.8.9 project, 19 errors | 100 of 100 the same output and exit status, with the native program, with `tailwind.com` and with `tailwind.wasm`. 17 of the 19 error messages are the same, line for line: the two other ones are syntax errors of the JavaScript parser. The warnings of 2 projects are the same. |
-| The parts of Node.js that a module gets (`Buffer`, `URL`, `URLSearchParams`, `TextEncoder`, `TextDecoder`, the timers, `structuredClone`, `process`, `os`, `url`, `util`, `assert`, `fs`, `module`), against Node.js 22 | 124 of 124 values the same |
+| The parts of Node.js that a module gets (`Buffer`, `URL`, `URLSearchParams`, `TextEncoder`, `TextDecoder`, the timers, `structuredClone`, `process`, `os`, `url`, `util`, `assert`, `fs`, `module`, `crypto`, `events`, `stream`, `string_decoder`, `zlib`), against Node.js 22 | 174 of 174 values the same |
 | The file that `require` and `import` find, against `require.resolve` and `import.meta.resolve` of Node.js 22: `exports` with conditions in more than one sequence, patterns, `imports` (`#name`) | 160 of 160 the same |
 | The warnings of the optimizer of the official program (the exact text with its color codes), plain and minified | 26 of 26 the same |
 | The JSON of a candidate, as a plugin function gets it, against `parseCandidate` | 10,983 of 10,983 the same |
@@ -173,8 +173,8 @@ the official compiler, so it has the fault.
 loads them with Node.js (the npm package) or Bun (the standalone
 program). This program loads them with its own loader. The differences:
 
-- **TypeScript modules** (`.ts`, `.mts`, `.cts`) lose their types and
-  then load as JavaScript. The official program does this with Node.js
+- **TypeScript modules** (`.ts`, `.tsx`, `.mts`, `.cts`) lose their types
+  and then load as JavaScript. The official program does this with Node.js
   or Bun, and then with jiti. Here the TypeScript transform of Sucrase
   does it, with one more step for `namespace`. What is different:
   - There is no type check (the same as upstream), and each file is
@@ -184,10 +184,12 @@ program). This program loads them with its own loader. The differences:
     namespace at the end of the namespace body. A later change of an
     exported `let` is not in the object. A namespace with a dotted name
     (`namespace A.B`) is removed, as a type.
-  - Decorators are a syntax error (the engine has no decorators).
-  - A file with JSX (`.tsx`) is the error `Cannot load '…': a
-    TypeScript module with JSX (.tsx) is not supported. Use a .ts
-    file.`
+  - Decorators are a syntax error. A decorator is not a type: it is a
+    function that runs, so the program cannot remove it. The two official
+    programs run decorators in a `.ts` file, each one with other rules
+    (the npm program with the old rules of TypeScript, the standalone
+    program with the rules of the standard).
+  - JSX in a `.tsx` file is a syntax error, as with the npm program.
   - A `.ts` file is CommonJS, unless it has the syntax of an ES module.
     A file with `import` and with `require(…)` or `module.exports` in
     it works with jiti, and not here.
@@ -204,7 +206,8 @@ program). This program loads them with its own loader. The differences:
   the project. `require("@tailwindcss/typography")` in a config file
   finds the package in `node_modules` only, in all three programs.
 - **The module `tailwindcss`** (`import { compile } from "tailwindcss"`
-  for a value) is not there. The standalone program has it. A type
+  for a value) loads from `node_modules` of the project, and is not in
+  this program. The standalone program has it. A type
   import (`import type { Config } from "tailwindcss"`) has no
   JavaScript, and works.
 - **Node.js modules.** These modules are there, also with the `node:`
@@ -221,20 +224,43 @@ program). This program loads them with its own loader. The differences:
   (`child_process`, `cluster`, `worker_threads`) and for the network
   (`dgram`, `dns`, `http`, `http2`, `https`, `net`, `tls`) load, and
   each of their functions throws the error of its rule (see
-  `SECURITY.md`). `require` of another module of Node.js (`crypto`,
-  `events`, `stream`, `zlib`, ...) is the error `Cannot find module`.
+  `SECURITY.md`). `require` of another module of Node.js (`vm`,
+  `readline`, `perf_hooks`, ...) is the error `Cannot find module`.
+- **`crypto`, `events`, `stream`, `string_decoder` and `zlib`** are there
+  too, with these limits. A function that is not there throws the error
+  `NAME is not available: this program has no …` at its call.
+  - `crypto` has `createHash`, `hash` and `createHmac` (MD5, SHA-1, SHA-2,
+    SHA-3, SHAKE, RIPEMD-160, BLAKE2), `pbkdf2`, `scrypt`, `hkdf`,
+    `randomBytes`, `randomFill`, `randomInt`, `randomUUID`,
+    `getRandomValues`, `timingSafeEqual`, and `subtle.digest` of
+    `webcrypto`. It has no ciphers, signatures, keys and certificates.
+    `getHashes` gives the names of these hashes only. The random values
+    are not for secret keys (see `SECURITY.md`).
+  - `events` has all of `EventEmitter`, `once`, `on` and the other
+    functions, and no `EventTarget`.
+  - `stream` (with `stream/promises`) is the package `readable-stream` 4:
+    the streams of Node.js. It has no conversion to web streams
+    (`Readable.toWeb`, ...).
+  - `zlib` has deflate, gzip and their inverses: the functions with a
+    callback, the `Sync` functions and the streams, and `crc32`. It is
+    zlib in JavaScript (the package `pako`), so the bytes of a
+    compression can be different from the bytes of Node.js, as between
+    two builds of Node.js. The inverse gives the same data. It has no
+    Brotli and no Zstandard.
+  - `fs.createReadStream` reads the full file at its start.
 - **Globals.** `console`, `process` (`env`, `cwd()`, `platform`,
   `arch`, `argv`, `versions`, `nextTick`, `stdout.write`), `global`,
   `Buffer`, `URL`, `URLSearchParams`, `TextEncoder`, `TextDecoder`,
   `setTimeout`, `setInterval`, `setImmediate`, `queueMicrotask`,
   `structuredClone`, `atob` and `btoa` are there. `fetch` is a function
-  that throws the error of the network rule. `Intl`, `Temporal`,
-  `crypto`, `AbortController`, `Blob` and streams are not there.
+  that throws the error of the network rule. `crypto` is there (see
+  above). `Intl`, `Temporal`, `AbortController`, `Blob` and web streams
+  are not there.
 - **What the parts of Node.js do not have.** `tests/node_api.rs`
-  compares 124 values with Node.js 22. Outside these cases:
+  compares 174 values with Node.js 22. Outside these cases:
   - `Buffer` has the text encodings (`utf8`, `base64`, `base64url`,
-    `hex`, `latin1`, `ascii`, `utf16le`), and no functions for numbers
-    (`readUInt32LE`, ...) except `readUInt8`.
+    `hex`, `latin1`, `ascii`, `utf16le`) and the functions for numbers
+    (`readUInt32LE`, `writeDoubleBE`, ...).
   - `URL` has no IDNA and no IPv4 number forms for a host: a host is
     lower case text. `TextDecoder` knows UTF-8, UTF-16LE and Latin-1.
   - `util.inspect` has the default options of Node.js and the option
